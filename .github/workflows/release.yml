@@ -1,9 +1,9 @@
 name: Release
 
+# Start it by hand from the Actions tab. It makes a draft release for the version in manifest.json,
+# and publishing that draft creates the tag.
 on:
-  push:
-    tags:
-      - "[0-9]*"
+  workflow_dispatch:
 
 jobs:
   build:
@@ -22,8 +22,8 @@ jobs:
           npm ci
           npm run lint
           npm run build
-      - name: Check that the tag matches the manifest
-        run: test "$(node -p "require('./manifest.json').version")" = "$GITHUB_REF_NAME"
+      - name: Read the version
+        run: echo "VERSION=$(node -p "require('./manifest.json').version")" >> "$GITHUB_ENV"
       - name: Sign the files
         # GitHub can't do this for a personal account's private repository.
         if: ${{ !github.event.repository.private }}
@@ -36,4 +36,4 @@ jobs:
       - name: Make a draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --draft main.js manifest.json styles.css
+        run: gh release create "$VERSION" --title "$VERSION" --target "$GITHUB_SHA" --draft main.js manifest.json styles.css
