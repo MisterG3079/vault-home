@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.3
+
+- Fixed the list of build tools so Obsidian's automated review can install them. Nothing changes in how the plugin works.
+
 ## 1.0.2
 
 - Vault Home's settings now show up when you search Obsidian's settings (Obsidian 1.13 or later).

@@ -1,6 +1,6 @@
 {
   "name": "shelf-home",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Source for the Vault Home plugin for Obsidian.",
   "license": "MIT",
@@ -18,10 +18,5 @@
     "eslint-plugin-obsidianmd": "0.6.0",
     "obsidian": "1.16.0",
     "typescript": "6.0.3"
-  },
-  "overrides": {
-    "eslint-plugin-n": {
-      "minimatch": "^11.0.23"
-    }
   }
 }
