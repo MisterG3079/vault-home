@@ -44,13 +44,13 @@ export function fitBooks(books, again) {
 export function fitTitle(el) {
   const fit = () => {
     if (!el.isConnected || !el.offsetWidth) return;
-    el.style.fontSize = '';
+    el.style.removeProperty('font-size');
     const box = getComputedStyle(el.parentElement);
     const room = el.parentElement.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
     const size = parseFloat(getComputedStyle(el).fontSize);
-    Object.assign(el.style, { width: 'min-content', maxWidth: 'none', overflowWrap: 'normal', wordBreak: 'normal' });
+    el.addClass('sh-measure');
     const word = el.offsetWidth + 1; // the longest word, rounded up
-    Object.assign(el.style, { width: '', maxWidth: '', overflowWrap: '', wordBreak: '' });
+    el.removeClass('sh-measure');
     if (word > room) el.style.fontSize = `${Math.floor((size * room * 10) / word) / 10}px`;
   };
   new ResizeObserver(fit).observe(el.parentElement);

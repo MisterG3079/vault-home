@@ -98,8 +98,8 @@ export class OpenBook {
     }
     const row = this.left.createDiv('sh-row');
     if (topic.file) view.button(row, 'Open topic page', (e) => view.openNote(topic.file, e), 'sh-go');
-    if (topic.notes.length && view.plugin.settings.assistantTab) {
-      view.button(row, `Ask ${called(view.plugin.settings)}`, () => {
+    if (topic.notes.length && view.plugin.prefs.assistantTab) {
+      view.button(row, `Ask ${called(view.plugin.prefs)}`, () => {
         this.close();
         view.suggest(`What do my notes say about ${topic.name}?`);
       });

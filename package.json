@@ -1,6 +1,6 @@
 {
   "name": "shelf-home",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Source for the Vault Home plugin for Obsidian.",
   "license": "MIT",

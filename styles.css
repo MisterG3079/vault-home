@@ -17,6 +17,8 @@
   line-height: 1.55;
 }
 .shelf-home.shelf-home * { box-sizing: border-box; min-width: 0; }
+/* On a title for a moment, to find how wide its longest word is. It has to win over every title's own rules. */
+.shelf-home.shelf-home.shelf-home .sh-measure.sh-measure { width: min-content; max-width: none; overflow-wrap: normal; word-break: normal; }
 .shelf-home.shelf-home .sh-wide { max-width: 1200px; margin-inline: auto; padding-inline: max(16px, 3.5cqw); }
 .shelf-home.shelf-home :is(h1, h2, h3) {
   margin: 0; font-family: var(--serif); font-weight: 600; line-height: 1.2;

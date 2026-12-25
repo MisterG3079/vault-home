@@ -20,7 +20,7 @@ export class ThoughtModal extends Modal {
     });
     box.value = this.start || '';
     const save = async () => {
-      if (await saveThought(this.app, this.plugin.settings, box.value)) this.close();
+      if (await saveThought(this.app, this.plugin.prefs, box.value)) this.close();
     };
     box.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void save();

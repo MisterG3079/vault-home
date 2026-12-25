@@ -134,7 +134,7 @@ export class HomeView extends ItemView {
     nav.addEventListener('keydown', (e) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (!step) return;
-      const shown = this.parts.filter((p) => p.title !== ASSISTANT || this.plugin.settings.assistantTab);
+      const shown = this.parts.filter((p) => p.title !== ASSISTANT || this.plugin.prefs.assistantTab);
       const at = shown.findIndex((p) => p.tab === activeDocument.activeElement);
       const next = shown[(at + step + shown.length) % shown.length];
       this.showPart(next.title);
@@ -216,7 +216,7 @@ export class HomeView extends ItemView {
   /* The parts that follow the vault */
 
   async refresh() {
-    const { settings } = this.plugin;
+    const { prefs: settings } = this.plugin;
     const lib = await new Library(this.app, settings).load();
     const thoughts = await openThoughts(this.app, settings);
     if (this.closed) return;
@@ -314,7 +314,7 @@ export class HomeView extends ItemView {
 
   drawRevisit() {
     // The list is made once a day, so the card doesn't change under you when you open the topic.
-    const key = `${this.day} ${this.plugin.settings.shelf}`;
+    const key = `${this.day} ${this.plugin.prefs.shelf}`;
     if (this.pool.key !== key || !this.pool.ids.length) this.pool = { key, ids: this.neglected() };
     const el = this.revisit;
     el.empty();
@@ -376,7 +376,7 @@ export class HomeView extends ItemView {
   drawIdea() {
     const { ideas } = this.lib;
     this.study.empty();
-    const file = this.lib.file(notePath(this.plugin.settings.ideasNote));
+    const file = this.lib.file(notePath(this.plugin.prefs.ideasNote));
     if (!ideas.length) {
       this.study.createEl('p', { cls: 'sh-soft', text: file ? `Add a list to ${file.basename} and its ideas show up here.` : 'Keep a list of things to study in a note, and they show up here one at a time.' });
       if (file) this.button(this.study, 'Open list', (e) => this.openNote(file, e));
@@ -402,7 +402,7 @@ export class HomeView extends ItemView {
 
   drawPins() {
     this.pins.empty();
-    for (const path of this.plugin.settings.pins) {
+    for (const path of this.plugin.prefs.pins) {
       const item = this.app.vault.getAbstractFileByPath(path);
       if (!item) continue;
       const folder = item instanceof TFolder;
@@ -446,7 +446,7 @@ export class HomeView extends ItemView {
 
   /** The assistant's tab before a conversation: a place to ask, a few questions to start from, and saved answers. */
   drawAssistant() {
-    const { assistant: name, assistantTab } = this.plugin.settings;
+    const { assistant: name, assistantTab } = this.plugin.prefs;
     const { tab } = this.parts.find((p) => p.title === ASSISTANT);
     tab.querySelector('span:last-child').setText(name);
     tab.toggle(assistantTab);
@@ -459,11 +459,11 @@ export class HomeView extends ItemView {
     this.ask = null;
     const head = this.panel.createDiv('sh-libhead');
     const words = head.createDiv();
-    words.createEl('h2', { text: `Ask ${called(this.plugin.settings)}` });
+    words.createEl('h2', { text: `Ask ${called(this.plugin.prefs)}` });
     words.createEl('p', { cls: 'sh-soft', text: 'Answers come from your own notes and show which ones they used.' });
     this.fresh = this.button(head, 'New conversation', () => this.endTalk());
     this.fresh.hide();
-    if (!readKey(this.app, this.plugin.settings)) {
+    if (!readKey(this.app, this.plugin.prefs)) {
       this.panel.createEl('p', {
         text: 'This runs on Claude, and needs your own Claude API key. Your question and the passages that match it are sent to Anthropic. '
           + 'Nothing is sent until you ask.',
@@ -525,7 +525,7 @@ export class HomeView extends ItemView {
     });
   }
 
-  answersFolder() { return tidyPath(this.plugin.settings.answersFolder) || 'Answers'; }
+  answersFolder() { return tidyPath(this.plugin.prefs.answersFolder) || 'Answers'; }
 
   /** Opens the assistant's tab with a question typed in, ready to change or send. */
   suggest(question) {
@@ -548,9 +548,9 @@ export class HomeView extends ItemView {
     if (this.busy) return;
     if (!this.talk) {
       this.talk = new Conversation({
-        key: readKey(this.app, this.plugin.settings),
-        model: this.plugin.settings.model,
-        name: this.plugin.settings.assistant,
+        key: readKey(this.app, this.plugin.prefs),
+        model: this.plugin.prefs.model,
+        name: this.plugin.prefs.assistant,
         topics: [...this.lib.topics].sort((a, b) => b.notes.length - a.notes.length).slice(0, 200).map((t) => t.name),
         finder: this.plugin.finder,
       });
@@ -630,7 +630,7 @@ export class HomeView extends ItemView {
       for (let n = 2; this.app.vault.getAbstractFileByPath(path); n += 1) path = `${folder}/${base} ${n}.md`;
       await this.app.vault.create(path, [
         '---', 'type: answer', `date: ${moment().format('YYYY-MM-DD')}`, `question: ${JSON.stringify(question)}`, '---',
-        `*Written by ${this.plugin.settings.assistant} (Claude) from your notes.*`, '', text, '',
+        `*Written by ${this.plugin.prefs.assistant} (Claude) from your notes.*`, '', text, '',
         ...(sources.length ? ['## Sources', ...sources.map((s, i) => `${i + 1}. [[${linkTo(s.source)}|${s.title.replace(/[[\]|]/g, ' ')}]]`), ''] : []),
       ].join('\n'));
       new Notice(`Saved to ${path}`);
@@ -678,7 +678,7 @@ export class HomeView extends ItemView {
     this.tabs.toggle(!empty);
     this.noBooks.empty();
     if (!empty) return;
-    const { settings } = this.plugin;
+    const { prefs: settings } = this.plugin;
     const hint = {
       tags: 'Each tag in your vault becomes a book. Tag a note, or use your folders instead.',
       folders: 'Each folder with notes in it becomes a book. Put a note in a folder, or use your tags instead.',

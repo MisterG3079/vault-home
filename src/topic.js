@@ -21,7 +21,7 @@ export function showTopicPages(plugin) {
   const original = WorkspaceLeaf.prototype.setViewState;
   const patched = function setViewState(next, inside, ...rest) {
     const file = next && next.type === 'markdown' && next.state && next.state.file;
-    if (plugin.settings.topicPages && isTopicPage(plugin.settings, file) && this.shelfHomePlain !== file
+    if (plugin.prefs.topicPages && isTopicPage(plugin.prefs, file) && this.shelfHomePlain !== file
       && !(inside && (inside.subpath || inside.match || inside.line !== undefined))) {
       return original.call(this, { ...next, type: TOPIC, state: { file } }, inside, ...rest);
     }
@@ -31,7 +31,7 @@ export function showTopicPages(plugin) {
   WorkspaceLeaf.prototype.setViewState = patched;
   return () => {
     if (WorkspaceLeaf.prototype.setViewState === patched) WorkspaceLeaf.prototype.setViewState = original;
-    else plugin.settings.topicPages = false; // another plugin wrapped it later, so just step aside
+    else plugin.prefs.topicPages = false; // another plugin wrapped it later, so just step aside
   };
 }
 
@@ -113,7 +113,7 @@ export class TopicView extends FileView {
 
   async draw() {
     const { file } = this;
-    const { settings } = this.plugin;
+    const { prefs: settings } = this.plugin;
     if (!file || !isTopicPage(settings, file.path)) return;
     const text = await this.app.vault.cachedRead(file);
     const lib = await new Library(this.app, settings).load();
@@ -227,7 +227,7 @@ export class TopicView extends FileView {
       text: topic.summary || (notes.length ? 'Your notes on this topic are below.' : 'No notes link here yet.'),
     });
     const row = words.createDiv('sh-row');
-    if (notes.length && this.plugin.settings.assistantTab) this.button(row, `Ask ${called(this.plugin.settings)}`, () => this.plugin.askAbout(topic.name), 'sh-go');
+    if (notes.length && this.plugin.prefs.assistantTab) this.button(row, `Ask ${called(this.plugin.prefs)}`, () => this.plugin.askAbout(topic.name), 'sh-go');
     this.button(row, 'Home', () => this.plugin.show());
     this.button(row, 'Edit page', () => this.edit());
   }

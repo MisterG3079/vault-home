@@ -15,8 +15,8 @@ const OPENED = 'shelf-home-opened';
 
 export default class VaultHome extends Plugin {
   async onload() {
-    this.settings = { ...DEFAULTS, ...await this.loadData() };
-    this.settings.pins = [...this.settings.pins];
+    this.prefs = { ...DEFAULTS, ...await this.loadData() };
+    this.prefs.pins = [...this.prefs.pins];
     this.finder = new Finder(this.app);
     this.redraw = debounce(() => this.homes().forEach((view) => { void view.refresh(); }), 400, true);
     this.registerView(VIEW, (leaf) => new HomeView(leaf, this));
@@ -32,7 +32,7 @@ export default class VaultHome extends Plugin {
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
         const leaf = this.app.workspace.getMostRecentLeaf();
-        if (!isTopicPage(this.settings, file && file.path) || !leaf || leaf.view.getViewType() !== 'markdown') return false;
+        if (!isTopicPage(this.prefs, file && file.path) || !leaf || leaf.view.getViewType() !== 'markdown') return false;
         if (!checking) void leaf.setViewState({ type: TOPIC, active: true, state: { file: file.path } });
         return true;
       },
@@ -45,10 +45,10 @@ export default class VaultHome extends Plugin {
     this.addSettingTab(new HomeSettings(this.app, this));
 
     this.app.workspace.onLayoutReady(() => {
-      if (this.settings.openOnStart) void this.show();
+      if (this.prefs.openOnStart) void this.show();
       this.registerEvent(this.app.workspace.on('layout-change', () => this.fillEmptyTabs()));
       this.registerEvent(this.app.workspace.on('file-open', (file) => {
-        if (file && isTopicPage(this.settings, file.path)) this.noteOpened(file.path);
+        if (file && isTopicPage(this.prefs, file.path)) this.noteOpened(file.path);
       }));
       this.registerEvent(this.app.vault.on('rename', (file, old) => { void this.movePins(file.path, old); }));
     });
@@ -90,20 +90,20 @@ export default class VaultHome extends Plugin {
   }
 
   fillEmptyTabs() {
-    if (!this.settings.replaceNewTabs) return;
+    if (!this.prefs.replaceNewTabs) return;
     this.app.workspace.getLeavesOfType('empty').forEach((leaf) => { void leaf.setViewState({ type: VIEW }); });
   }
 
   async movePins(path, old) {
-    const pins = this.settings.pins.map((p) => (
+    const pins = this.prefs.pins.map((p) => (
       p === old ? path : p.startsWith(`${old}/`) ? path + p.slice(old.length) : p));
-    if (pins.join('\n') === this.settings.pins.join('\n')) return;
-    this.settings.pins = pins;
+    if (pins.join('\n') === this.prefs.pins.join('\n')) return;
+    this.prefs.pins = pins;
     await this.save();
   }
 
   async save() {
-    await this.saveData(this.settings);
+    await this.saveData(this.prefs);
     this.redraw();
   }
 

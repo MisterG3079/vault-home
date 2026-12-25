@@ -35,9 +35,9 @@ export class HomeSettings extends PluginSettingTab {
   toggle(name, desc, key, after) {
     const { plugin } = this;
     return new Setting(this.containerEl).setName(name).setDesc(desc).addToggle((t) => t
-      .setValue(plugin.settings[key])
+      .setValue(plugin.prefs[key])
       .onChange(async (v) => {
-        plugin.settings[key] = v;
+        plugin.prefs[key] = v;
         await plugin.save();
         if (after) after();
       }));
@@ -47,18 +47,18 @@ export class HomeSettings extends PluginSettingTab {
   text(name, desc, key, { empty = '', folder = false } = {}) {
     const { plugin } = this;
     const set = (v) => {
-      plugin.settings[key] = v.trim() || empty;
+      plugin.prefs[key] = v.trim() || empty;
       plugin.save();
     };
     return new Setting(this.containerEl).setName(name).setDesc(desc).addText((t) => {
-      t.setPlaceholder(DEFAULTS[key]).setValue(plugin.settings[key]).onChange(set);
+      t.setPlaceholder(DEFAULTS[key]).setValue(plugin.prefs[key]).onChange(set);
       if (folder) new FolderSuggest(this.app, t.inputEl, set);
     });
   }
 
   display() {
     const { containerEl: el, plugin } = this;
-    const { settings } = plugin;
+    const { prefs: settings } = plugin;
     el.empty();
     this.toggle('Open home when Obsidian starts', '', 'openOnStart');
     this.toggle('Show home in new tabs', 'Turn this off if another plugin fills your new tabs.', 'replaceNewTabs');
@@ -117,7 +117,7 @@ export class HomeSettings extends PluginSettingTab {
   }
 
   assistant(el) {
-    const { settings } = this.plugin;
+    const { prefs: settings } = this.plugin;
     new Setting(el).setName('Claude API key')
       .setDesc('Kept in Obsidian’s secret storage on this device, not in your vault. Anthropic charges your account for each question. '
         + 'Your question, the matching passages, and your topic names are sent to Anthropic when you ask.')
