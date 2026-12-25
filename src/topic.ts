@@ -226,6 +226,18 @@ export class TopicView extends FileView {
     return el;
   }
 
+  /** Two columns, filled down the first and then the second. Narrow panes put one under the other. */
+  halves<T>(parent: HTMLElement, cls: string, items: T[], size: (item: T) => number, each: (col: HTMLElement, item: T, i: number) => void) {
+    const el = parent.createDiv(cls);
+    const cols = [el.createDiv(), el.createDiv()];
+    const all = items.reduce((n, item) => n + size(item), 0);
+    let above = 0;
+    items.forEach((item, i) => {
+      each(cols[above * 2 < all ? 0 : 1], item, i);
+      above += size(item);
+    });
+  }
+
   drawTop(root: HTMLElement, topic: Topic, notes: Note[]) {
     const top = root.createDiv('sh-hero sh-topichero').createDiv('sh-wide');
     const cover = top.createDiv('sh-bookcover');
@@ -250,8 +262,8 @@ export class TopicView extends FileView {
   drawPoints(body: HTMLElement, title: string, groups: PointGroup[]) {
     const s = body.createEl('section');
     s.createEl('h2', { text: title });
-    const cols = s.createDiv('sh-points');
-    groups.forEach((g, i) => {
+    const size = (g: PointGroup) => g.items.reduce((n, item) => n + 60 + item.text.length, 80);
+    this.halves(s, 'sh-points', groups, size, (cols, g, i) => {
       const card = g.title ? this.fold(cols, g.title, i, 'sh-card') : cols.createDiv('sh-card');
       for (const item of g.items) {
         const point = card.createDiv('sh-point');
@@ -309,8 +321,8 @@ export class TopicView extends FileView {
       const title = parent && !parent.isRoot() ? parent.name : 'Other notes';
       kinds.set(title, [...(kinds.get(title) || []), n]);
     }
-    const cols = wide.createDiv('sh-kinds');
-    [...kinds].sort((a, b) => b[1].length - a[1].length).forEach(([title, own], i) => {
+    const sorted = [...kinds].sort((a, b) => b[1].length - a[1].length);
+    this.halves(wide, 'sh-kinds', sorted, ([, own]) => 2 + Math.min(own.length, FIRST.notes), (cols, [title, own], i) => {
       const s = this.fold(cols, title, i, 'sh-kind');
       s.querySelector('h3').createSpan({ cls: 'sh-tally', text: String(own.length) });
       const list = s.createDiv();

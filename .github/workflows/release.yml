@@ -37,9 +37,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # The release notes are this version's part of CHANGELOG.md.
+          awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md
           if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
             gh release upload "$VERSION" --clobber main.js manifest.json styles.css
-            gh release edit "$VERSION" --target "$GITHUB_SHA" --draft
+            gh release edit "$VERSION" --target "$GITHUB_SHA" --notes-file notes.md --draft
           else
-            gh release create "$VERSION" --title "$VERSION" --target "$GITHUB_SHA" --draft main.js manifest.json styles.css
+            gh release create "$VERSION" --title "$VERSION" --target "$GITHUB_SHA" --notes-file notes.md --draft main.js manifest.json styles.css
           fi

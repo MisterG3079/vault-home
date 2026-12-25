@@ -641,6 +641,7 @@ export class HomeView extends ItemView {
       if (this.talk !== talk) return;
       const { text, sources } = compose(blocks);
       body.empty();
+      body.addClass('sh-done');
       await MarkdownRenderer.render(this.app, text, body, '', this);
       if (cut) turn.createEl('p', { cls: 'sh-soft', text: 'This answer was cut short because it got too long.' });
       this.drawSources(turn, sources);

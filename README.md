@@ -675,7 +675,7 @@ npm run lint
 npm run build
 ```
 
-Then copy `main.js`, `manifest.json` and `styles.css` to `.obsidian/plugins/shelf-home/` in a test vault. To release, raise the version in `manifest.json`, `package.json` and `versions.json`, then run the **Release** workflow from the Actions tab. It makes a draft release, and publishing it creates the tag.
+Then copy `main.js`, `manifest.json` and `styles.css` to `.obsidian/plugins/shelf-home/` in a test vault. To release, raise the version in `manifest.json`, `package.json` and `versions.json`, say what changed in `CHANGELOG.md`, then run the **Release** workflow from the Actions tab. It makes a draft release, and publishing it creates the tag.
 
 # License
 
