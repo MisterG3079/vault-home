@@ -4,9 +4,13 @@ A home screen for [Obsidian](https://obsidian.md) that turns your notes into a s
 
 It works on computers, phones and tablets, and takes its fonts and colors from your theme.
 
-![The Today tab](images/today.png)
+| Today | Study |
+| :---: | :---: |
+| [![The Today tab](images/today.png)](#today) | [![The Study tab](images/study.png)](#study) |
+| **Library** | **Assistant** |
+| [![The Library tab](images/library.png)](#library) | [![The Assistant tab](images/assistant.png)](#assistant) |
 
-The pictures here use made-up notes and the [Folio and Rag](#the-theme-in-the-pictures) theme.
+The pictures here use made-up notes, a sample answer and the [Folio and Rag](#the-theme-in-the-pictures) theme.
 
 **On this page**
 
@@ -105,11 +109,15 @@ Do this once on each device. If you don't want an assistant, turn off **Show the
 
 ## Today
 
+![The Today tab](images/today.png)
+
 - **Today's note** shows how your daily note begins, or its `summary` property if it has one. Press the button to open it, or to start it.
 - **From your notes** brings back a note at least two weeks old. You get a different one each day, or press **Show another**.
 - **The moving map** shows the topics of today's note. If it has none, it shows the topics of the older note.
 
 ## Study
+
+![The Study tab](images/study.png)
 
 - **Topics to revisit** shows the topics you have left alone the longest.
 - **Study next** shows one idea from your study list.
@@ -118,15 +126,17 @@ Do this once on each device. If you don't want an assistant, turn off **Show the
 
 ## Library
 
+![The Library tab](images/library.png)
+
 Your topics as books. Thicker books have more notes.
 
 Press a book and it comes off the shelf and opens. Click outside it to put it back.
 
-![The bookshelf](images/library.png)
-
 ![An open book](images/book.png)
 
 ## Assistant
+
+![The Assistant tab, with a sample answer](images/assistant.png)
 
 Type a question, or pick one of the suggestions. The small numbers in an answer link to the notes it came from.
 
