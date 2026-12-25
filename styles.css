@@ -1,0 +1,459 @@
+/* Vault Home. Fonts and colors come from the active theme.
+   The doubled class lets these rules win over Obsidian's own phone button styles. */
+
+.shelf-home.shelf-home {
+  --glow: color-mix(in srgb, var(--interactive-accent) 32%, transparent);
+  --faint: color-mix(in srgb, var(--interactive-accent) 13%, transparent);
+  --edge: var(--background-modifier-border);
+  --serif: var(--h1-font, var(--font-text));
+  padding: 0;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  container-type: inline-size;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-family: var(--font-interface);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.shelf-home.shelf-home * { box-sizing: border-box; min-width: 0; }
+.shelf-home.shelf-home .sh-wide { max-width: 1200px; margin-inline: auto; padding-inline: max(16px, 3.5cqw); }
+.shelf-home.shelf-home :is(h1, h2, h3) {
+  margin: 0; font-family: var(--serif); font-weight: 600; line-height: 1.2;
+  letter-spacing: -0.015em; color: var(--text-normal);
+}
+.shelf-home.shelf-home h1 { font-size: clamp(32px, 4.6cqw, 46px); }
+.shelf-home.shelf-home .sh-name h1 { font-size: 34px; }
+.shelf-home.shelf-home .sh-name p { margin: 1px 0 0; color: var(--text-muted); font-family: var(--serif); font-size: 19px; }
+.shelf-home.shelf-home h2 { font-size: 25px; margin-bottom: 12px; }
+.shelf-home.shelf-home p { margin: 0 0 12px; max-width: 62ch; }
+.shelf-home.shelf-home section p { font-family: var(--font-text); font-size: 17px; }
+.shelf-home.shelf-home .sh-soft { color: var(--text-muted); font-family: var(--font-interface); font-size: 14px; }
+.shelf-home.shelf-home small { display: block; color: var(--text-muted); font-size: 14px; font-weight: 400; }
+
+/* Controls */
+.shelf-home.shelf-home button {
+  height: auto; width: auto; min-height: 44px; padding: 8px 15px; white-space: normal;
+  border: 1px solid var(--edge); border-radius: var(--radius-m);
+  background: var(--background-modifier-form-field); color: var(--text-normal); box-shadow: none;
+  font-family: var(--font-interface); font-size: 15px; font-weight: 500; line-height: 1.4;
+  cursor: pointer; transition: border-color .2s, background .2s, transform .2s, box-shadow .2s, color .2s;
+}
+.shelf-home.shelf-home button:hover { border-color: var(--interactive-accent); box-shadow: 0 0 18px var(--glow); }
+.shelf-home.shelf-home button:active { transform: scale(.97); }
+.shelf-home.shelf-home :focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.shelf-home.shelf-home button.sh-go,
+.shelf-home.shelf-home button.sh-tab[aria-pressed=true] {
+  background: var(--interactive-accent); border-color: var(--interactive-accent); color: var(--text-on-accent); font-weight: 600;
+}
+.shelf-home.shelf-home .sh-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.shelf-home.shelf-home button.sh-item {
+  display: block; width: 100%; padding: 10px 0; text-align: left; font-size: 16px; font-weight: 400;
+  border: 0; border-bottom: 1px solid var(--edge); border-radius: 0; background: none; box-shadow: none;
+}
+.shelf-home.shelf-home button.sh-item:hover { color: var(--text-accent); padding-left: 6px; }
+.shelf-home.shelf-home button.sh-link { border: 0; padding-inline: 0; background: none; box-shadow: none; color: var(--text-accent); }
+
+/* Top of the page */
+.shelf-home.shelf-home .sh-head { display: flex; align-items: center; gap: 14px; padding-block: 24px 14px; }
+.shelf-home.shelf-home .sh-head p { margin: 2px 0 0; }
+.shelf-home.shelf-home .sh-name { flex: none; margin-right: auto; }
+.shelf-home.shelf-home .sh-clock { flex: none; width: 72px; height: 72px; margin-right: 4px; }
+.shelf-home.shelf-home .sh-clock circle { fill: var(--faint); stroke: var(--interactive-accent); stroke-width: 4; }
+.shelf-home.shelf-home .sh-clock line { stroke: var(--interactive-accent); stroke-width: 5; stroke-linecap: round; }
+.shelf-home.shelf-home .sh-clock .sh-mark { stroke-width: 4; opacity: .55; }
+.shelf-home.shelf-home .sh-head > button { flex: none; }
+.shelf-home.shelf-home .sh-head input.sh-search { flex: 0 1 330px; width: 0; height: 44px; font-size: 16px; }
+.shelf-home.shelf-home input.sh-search {
+  width: 100%; height: 52px; padding: 0 18px; font-family: var(--font-interface); font-size: 17px;
+  border: 1px solid var(--edge); border-radius: var(--radius-m); background: var(--background-modifier-form-field); color: var(--text-normal);
+}
+.shelf-home.shelf-home input.sh-search:focus { border-color: var(--interactive-accent); box-shadow: 0 0 24px var(--glow); outline: 0; }
+.shelf-home.shelf-home .sh-hits:not(:empty) { padding-bottom: 20px; }
+
+/* The tabs, and the buttons that make a note */
+.shelf-home.shelf-home .sh-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 28px; padding-block: 6px 0; }
+.shelf-home.shelf-home .sh-nav {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; flex: 0 1 440px; padding: 4px;
+  border: 1px solid var(--edge); border-radius: 12px; background: var(--background-secondary);
+}
+.shelf-home.shelf-home .sh-nav.sh-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shelf-home.shelf-home button.sh-part {
+  display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 36px; padding: 5px 8px; white-space: nowrap;
+  border-color: transparent; border-radius: 8px; background: none; color: var(--text-muted); font-family: var(--serif); font-size: 15px;
+}
+.shelf-home.shelf-home button.sh-part:hover { border-color: transparent; box-shadow: none; color: var(--text-accent); }
+.shelf-home.shelf-home button.sh-part[aria-selected=true] {
+  border-color: var(--edge); background: var(--background-primary); box-shadow: 0 1px 5px #0000001f; color: var(--text-normal); font-weight: 600;
+}
+.shelf-home.shelf-home .sh-particon { display: flex; }
+.shelf-home.shelf-home .sh-particon svg { width: 16px; height: 16px; }
+.shelf-home.shelf-home [aria-selected=true] .sh-particon { color: var(--interactive-accent); }
+.shelf-home.shelf-home .sh-make { display: flex; align-items: center; gap: 8px; }
+.shelf-home.shelf-home .sh-make > span { margin-right: 6px; }
+
+/* Today */
+.shelf-home.shelf-home button.sh-waiting { text-align: left; }
+.shelf-home.shelf-home button.sh-waiting:empty { display: none; }
+.shelf-home.shelf-home .sh-panel {
+  padding: 28px 30px; border: 1px solid var(--edge); border-radius: 16px; background: var(--background-secondary);
+}
+.shelf-home.shelf-home .sh-today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-block: 28px 60px; }
+.shelf-home.shelf-home .sh-today > .sh-panel { display: flex; flex-direction: column; align-items: flex-start; border-top: 5px solid var(--interactive-accent); }
+.shelf-home.shelf-home .sh-today > .sh-panel > :is(button, .sh-row):last-child { margin-top: auto; }
+.shelf-home.shelf-home .sh-mapbox { grid-column: 1 / -1; }
+.sh-thoughtbox { width: 100%; min-height: 120px; margin-bottom: 12px; font-size: 17px; line-height: 1.5; resize: vertical; }
+
+/* The band at the top of a topic page */
+.shelf-home.shelf-home .sh-hero {
+  border-block: 1px solid var(--edge);
+  background: radial-gradient(60% 120% at 76% 50%, var(--glow), var(--faint) 50%, transparent), var(--background-secondary);
+}
+.shelf-home.shelf-home .sh-hero > .sh-wide {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px; align-items: center;
+}
+.shelf-home.shelf-home .sh-herotext h2 { margin: 8px 0 12px; font-size: 25px; }
+.shelf-home.shelf-home .sh-herotext p { margin-bottom: 18px; }
+.shelf-home.shelf-home .sh-map { position: relative; height: 300px; }
+.shelf-home.shelf-home .sh-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shelf-home.shelf-home .sh-map path { fill: none; stroke: var(--interactive-accent); stroke-opacity: .45; stroke-width: 1.4; }
+.shelf-home.shelf-home .sh-map path.sh-pulse {
+  stroke-opacity: 1; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 14 400; animation: sh-run 3.6s linear infinite;
+}
+/* Phones and tablets draw it 20 times a second, which is much less work. */
+.is-mobile .shelf-home.shelf-home .sh-map path.sh-pulse { animation-timing-function: steps(72); }
+.shelf-home.shelf-home .sh-map.sh-still path.sh-pulse { animation-play-state: paused; }
+@keyframes sh-run { from { stroke-dashoffset: 14; } to { stroke-dashoffset: -300; } }
+.shelf-home.shelf-home .sh-map button {
+  position: absolute; left: 0; top: 0; padding-inline: 13px; white-space: nowrap; border-radius: 22px; font-size: 14px;
+  background: var(--background-primary); border-color: color-mix(in srgb, var(--interactive-accent) 50%, var(--edge));
+  transition: background .2s, box-shadow .2s;
+}
+.shelf-home.shelf-home .sh-core {
+  position: absolute; left: 0; top: 0; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--interactive-accent); color: var(--text-on-accent); font: 600 17px var(--serif);
+  box-shadow: 0 0 0 9px var(--faint), 0 0 0 22px var(--faint), 0 0 60px var(--glow);
+}
+
+/* Asking Claude */
+.shelf-home.shelf-home .sh-ask-panel { grid-column: 1 / -1; border-top: 5px solid var(--interactive-accent); }
+.shelf-home.shelf-home .sh-ask-panel .sh-libhead { flex-wrap: nowrap; align-items: start; }
+.shelf-home.shelf-home .sh-ask-panel .sh-libhead button { flex: none; }
+.shelf-home.shelf-home .sh-starters h3 { margin: 24px 0 10px; font-size: 19px; }
+.shelf-home.shelf-home .sh-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.shelf-home.shelf-home .sh-questions button { justify-content: flex-start; padding: 11px 16px; text-align: left; font-weight: 400; }
+.shelf-home.shelf-home .sh-turn { padding-block: 10px 22px; }
+.shelf-home.shelf-home .sh-turn + .sh-turn { border-top: 1px solid var(--edge); padding-top: 20px; }
+.shelf-home.shelf-home .sh-turn h3 { margin-bottom: 12px; font-size: 21px; }
+.shelf-home.shelf-home .sh-answer { max-width: 68ch; font-family: var(--font-text); font-size: 17px; line-height: 1.65; white-space: pre-wrap; }
+.shelf-home.shelf-home .sh-answer:has(> :is(p, ul, ol)) { white-space: normal; }
+.shelf-home.shelf-home .sh-answer :is(p, ul, ol) { max-width: none; margin: 0 0 12px; }
+.shelf-home.shelf-home .sh-answer li { margin-block: 5px; }
+.shelf-home.shelf-home .sh-answer a.internal-link {
+  padding: 1px 6px; border-radius: 9px; background: var(--faint); color: var(--text-accent);
+  font: 600 12px var(--font-interface); text-decoration: none; vertical-align: 2px;
+}
+.shelf-home.shelf-home .sh-sources { margin-top: 14px; }
+.shelf-home.shelf-home .sh-sources p { margin: 0; }
+.shelf-home.shelf-home .sh-sources button.sh-item { font-size: 15px; }
+.shelf-home.shelf-home .sh-after { align-items: center; gap: 14px; margin-top: 14px; }
+.shelf-home.shelf-home p.sh-problem { font-weight: 500; }
+.shelf-home.shelf-home .sh-follow { display: flex; gap: 8px; }
+.shelf-home.shelf-home .sh-follow button { flex: none; min-width: 74px; }
+.shelf-home.shelf-home .sh-thinking { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; color: var(--text-muted); font-size: 15px; }
+.shelf-home.shelf-home .sh-thinking::before {
+  content: ""; width: 14px; height: 14px; margin: 6px; border-radius: 50%; background: var(--interactive-accent);
+  animation: sh-pulse 1.6s ease-out infinite;
+}
+@keyframes sh-pulse { from { box-shadow: 0 0 0 0 var(--glow); } to { box-shadow: 0 0 0 14px transparent; } }
+
+/* Study */
+.shelf-home.shelf-home .sh-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-block: 28px 60px; }
+.shelf-home.shelf-home .sh-cols button.sh-item:last-child { border-bottom: 0; }
+.shelf-home.shelf-home .sh-cols button.sh-item:first-child { padding-top: 0; }
+.shelf-home.shelf-home .sh-revisit { grid-column: 1 / -1; margin-bottom: 10px; }
+.shelf-home.shelf-home .sh-revisit .sh-libhead { flex-wrap: nowrap; }
+.shelf-home.shelf-home .sh-revisit .sh-libhead button { flex: none; }
+.shelf-home.shelf-home .sh-covers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; padding-right: 8px; }
+.shelf-home.shelf-home .sh-covers .sh-bookcover {
+  min-height: 230px; padding: 32px 18px 26px 38px; border: 0; align-items: flex-start; text-align: left; transform: none; animation: none;
+}
+.shelf-home.shelf-home .sh-covers .sh-bookcover:hover { transform: translateY(-7px) rotate(-1deg); }
+.shelf-home.shelf-home .sh-covers .sh-bookcover::before { inset: 14px 11px 14px 26px; }
+.shelf-home.shelf-home .sh-covers strong { max-width: 100%; font: 600 23px/1.15 var(--serif); letter-spacing: -.015em; overflow-wrap: break-word; }
+.shelf-home.shelf-home .sh-studycols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Library */
+/* Pins stand on top of the bookcase, like folder tabs. */
+.shelf-home.shelf-home .sh-pins { display: flex; align-items: stretch; gap: 12px; padding-inline: 30px; overflow-x: auto; scrollbar-width: none; }
+.shelf-home.shelf-home .sh-pins button.sh-item {
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; flex: 1 0 150px; padding: 11px 16px 13px; border: 1px solid var(--edge); border-top: 4px solid var(--interactive-accent); border-bottom: 0;
+  border-radius: 10px 10px 0 0; background: var(--background-secondary); font: 600 17px/1.25 var(--serif);
+}
+.shelf-home.shelf-home .sh-pins button.sh-item:hover { padding-left: 16px; background: var(--faint); }
+.shelf-home.shelf-home .sh-pins small { margin-top: 2px; font: 400 13px/1.4 var(--font-interface); }
+.shelf-home.shelf-home .sh-pins button.sh-link { flex: none; align-self: flex-end; }
+
+/* Bookshelf. Every row is --row tall plus a --board, and the background repeats to match. */
+.shelf-home.shelf-home .sh-library { padding-block: 28px 60px; }
+.shelf-home.shelf-home .sh-libhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 16px; }
+.shelf-home.shelf-home .sh-libhead h2 { margin: 0; }
+.shelf-home.shelf-home .sh-libhead p { margin: 4px 0 0; max-width: none; }
+.shelf-home.shelf-home .sh-tabs {
+  flex-wrap: nowrap; margin: 0 -4px 24px; padding: 4px 40px 4px 4px; overflow-x: auto; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent);
+}
+.shelf-home.shelf-home :is(.sh-tabs, .sh-pins)::-webkit-scrollbar { display: none; }
+.shelf-home.shelf-home button.sh-tab { flex: none; min-height: 38px; padding: 5px 15px; border-radius: 99px; font-size: 14px; }
+.shelf-home.shelf-home .sh-shelf {
+  --row: 228px; --board: 16px;
+  --lit: #fffaf0; --back: #e6dac5; --deep: #d3c3a8; --wood: #a5784f; --wood2: #8a6040; --wood3: #6d4a30;
+  position: relative; display: flex; flex-wrap: wrap; column-gap: 2px; padding: 0 14px;
+  border: solid var(--wood2); border-width: 14px 12px 0; border-radius: 6px 6px 0 0;
+  background: repeating-linear-gradient(var(--lit) 0, var(--back) 70px, var(--deep) var(--row),
+    var(--wood) var(--row), var(--wood2) calc(var(--row) + 4px), var(--wood3) calc(var(--row) + var(--board)));
+}
+.theme-dark .shelf-home.shelf-home .sh-shelf {
+  --lit: #57402c; --back: #2a221b; --deep: #15110e; --wood: #7a573b; --wood2: #4b3524; --wood3: #2e2016;
+}
+.shelf-home.shelf-home .sh-start { display: flex; column-gap: 2px; }
+.shelf-home.shelf-home .sh-bookend {
+  display: flex; align-items: flex-end; width: 116px; height: 104px; padding: 10px;
+  margin: calc(var(--row) - 104px) 5px var(--board) 9px; border-radius: 4px 4px 0 0;
+  background: linear-gradient(100deg, #e9d3a0, #b98f4c 62%, #d9bb7c); color: #2c251d; font: 600 15px/1.18 var(--serif);
+}
+.shelf-home.shelf-home button.sh-book {
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  width: var(--w); height: var(--tall); min-height: 0; margin: calc(var(--row) - var(--tall)) 0 var(--board); padding: 14px 0 7px;
+  border: 0; border-radius: 4px 4px 1px 1px; color: #fdf6e8;
+  background:
+    linear-gradient(90deg, #0006, #ffffff24 22%, #0000 48%, #0000 74%, #0006),
+    linear-gradient(#0000 7px, #e9cf94 7px 8px, #0000 8px calc(100% - 31px), #e9cf94 calc(100% - 31px) calc(100% - 30px), #0000 0),
+    var(--cloth);
+  transition: transform .28s cubic-bezier(.2, 1.5, .4, 1), opacity .3s, box-shadow .3s;
+}
+.shelf-home.shelf-home .sh-spine { flex: none; writing-mode: vertical-rl; white-space: nowrap; font: 600 15px/1 var(--serif); letter-spacing: 0; }
+.shelf-home.shelf-home .sh-count { font: 600 13px/1 var(--font-interface); }
+.shelf-home.shelf-home button.sh-book:is(:hover, :focus-visible, .sh-out) {
+  z-index: 2; transform: translateY(-13px) rotate(-2.5deg); box-shadow: 0 14px 24px #0007;
+}
+.shelf-home.shelf-home button.sh-book.sh-out { z-index: 3; transform: translateY(-16px) scale(1.14); }
+.shelf-home.shelf-home button.sh-book.sh-hit { transform: translateY(-10px); box-shadow: 0 0 22px var(--interactive-accent); }
+.shelf-home.shelf-home button.sh-book.sh-dim { opacity: .2; }
+.shelf-home.shelf-home .sh-drop .sh-book { animation: sh-drop .55s cubic-bezier(.2, 1.25, .4, 1) backwards; animation-delay: calc(var(--i) * 9ms); }
+@keyframes sh-drop { from { transform: translateY(-70px) rotate(5deg); opacity: 0; } }
+
+/* The open book. Its colors are its own: cream paper, or night paper in dark mode. The dialog
+   fills the screen, so a click anywhere around the book lands on it. */
+.shelf-home.shelf-home dialog.sh-dialog {
+  --paper: #faf6ee; --paper-in: #f3ede1; --gutter: #cfc3ae; --ink: #2c251d; --ink-soft: #665b4e;
+  --ink-link: #9e492c; --rule: #cfc3ae; --tab: #e6dac5; --tab-over: #f3ede1; --tab-ink: #4a4034;
+}
+.theme-dark .shelf-home.shelf-home dialog.sh-dialog {
+  --paper: #2a231c; --paper-in: #251f18; --gutter: #14100c; --ink: #ece2d2; --ink-soft: #b3a591;
+  --ink-link: #e39a78; --rule: #57493a; --tab: #3a3027; --tab-over: #4a3e32; --tab-ink: #dccfba;
+}
+.shelf-home.shelf-home dialog.sh-dialog {
+  width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 24px 64px;
+  border: 0; background: none; color: var(--ink); overflow: hidden;
+}
+.shelf-home.shelf-home dialog.sh-dialog[open] { display: grid; place-items: center; }
+.shelf-home.shelf-home dialog.sh-dialog::backdrop { background: #100c08c4; }
+.shelf-home.shelf-home .sh-open {
+  position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); perspective: 2200px;
+  width: min(1100px, 100%); height: min(620px, 100dvh - 80px);
+}
+.shelf-home.shelf-home .sh-hidden { visibility: hidden; }
+.shelf-home.shelf-home .sh-half {
+  min-height: 0; padding: 38px 42px; overflow-y: auto; overscroll-behavior: contain; border: 9px solid var(--cloth); box-shadow: 0 10px 28px #0008;
+}
+.shelf-home.shelf-home .sh-left {
+  border-right: 0; border-radius: 8px 0 0 8px; background: linear-gradient(90deg, var(--paper), var(--paper-in) 86%, var(--gutter));
+  transform-origin: right; backface-visibility: hidden;
+}
+.shelf-home.shelf-home .sh-right { border-left: 0; border-radius: 0 8px 8px 0; background: linear-gradient(270deg, var(--paper), var(--paper-in) 86%, var(--gutter)); }
+.shelf-home.shelf-home .sh-half :is(h3, h4, button, strong) { color: var(--ink); }
+.shelf-home.shelf-home .sh-half h3 { margin-bottom: 6px; font-size: 42px; line-height: 1.12; overflow-wrap: break-word; }
+.shelf-home.shelf-home .sh-half h3:focus { outline: 0; }
+.shelf-home.shelf-home .sh-half h4 { margin: 22px 0 8px; font: 600 20px/1.3 var(--serif); }
+.shelf-home.shelf-home .sh-half > h4:first-child { margin-top: 0; }
+.shelf-home.shelf-home .sh-half p { font-family: var(--font-text); font-size: 19px; }
+.shelf-home.shelf-home .sh-half p.sh-excerpt { font-size: 17px; line-height: 1.55; }
+.shelf-home.shelf-home .sh-half .sh-prose { color: var(--ink); font-size: 18px; }
+.shelf-home.shelf-home .sh-half .sh-prose :is(ul, li) { margin-block: 0; }
+.shelf-home.shelf-home .sh-half li::marker { color: var(--ink-soft); }
+.shelf-home.shelf-home .sh-half .sh-prose ul { padding-inline-start: 0; }
+.shelf-home.shelf-home .sh-half .sh-prose li { margin-inline-start: 22px; }
+.shelf-home.shelf-home .sh-half .sh-prose li { padding-bottom: 8px; }
+.shelf-home.shelf-home .sh-half a { color: var(--ink-link); }
+.shelf-home.shelf-home .sh-half :is(p.sh-soft, small) { color: var(--ink-soft); font-family: var(--font-interface); font-size: 14px; }
+.shelf-home.shelf-home .sh-half button { background: none; border-color: var(--rule); }
+.shelf-home.shelf-home .sh-half button.sh-item:first-child { padding-top: 0; }
+.shelf-home.shelf-home .sh-half button.sh-item:hover { color: var(--ink-link); }
+.shelf-home.shelf-home .sh-half button.sh-go { background: var(--cloth); border-color: var(--cloth); color: #fdf6e8; }
+.shelf-home.shelf-home .sh-half .sh-row { margin-top: 20px; }
+
+.shelf-home.shelf-home .sh-ribbons { position: absolute; top: 40px; left: 100%; display: flex; flex-direction: column; gap: 8px; clip-path: inset(-10px -20px -10px 0); }
+.shelf-home.shelf-home button.sh-ribbon {
+  justify-content: center; width: 44px; height: auto; min-height: 44px; padding: 16px 0; border: 0; border-radius: 0 8px 8px 0; writing-mode: vertical-rl;
+  background: var(--tab); box-shadow: 2px 3px 6px #0005; color: var(--tab-ink); font-size: 14px; font-weight: 600;
+}
+.shelf-home.shelf-home button.sh-ribbon:hover { background: var(--tab-over); }
+.shelf-home.shelf-home button.sh-ribbon[aria-pressed="true"] { background: var(--cloth); color: #fdf6e8; }
+.shelf-home.shelf-home .sh-ribbon-about { display: none; }
+
+.shelf-home.shelf-home :is(.sh-open, .sh-flyer) > :is(.sh-cover, .sh-leaf) {
+  position: absolute; inset: 0 0 0 50%; pointer-events: none; transform-origin: left; backface-visibility: hidden; border-radius: 0 8px 8px 0;
+}
+.shelf-home.shelf-home :is(.sh-open, .sh-flyer) > .sh-cover {
+  display: flex; flex-direction: column; justify-content: space-between; padding: 64px 48px 54px 66px;
+  background: linear-gradient(90deg, #0005, #ffffff1f 4%, #0004 7%, #0000 11%), linear-gradient(150deg, #ffffff1a, #0000 45%, #0003), var(--cloth);
+  color: #fdf6e8; font: 600 44px/1.12 var(--serif); overflow-wrap: break-word;
+}
+.shelf-home.shelf-home .sh-cover::before { content: ""; position: absolute; inset: 24px 20px 24px 44px; border: 1px solid #e9cf94; border-radius: 3px; opacity: .75; }
+.shelf-home.shelf-home .sh-cover small { color: #f1dfb4; font: 500 16px/1.4 var(--font-interface); }
+.shelf-home.shelf-home .sh-open > .sh-leaf { inset: 9px 9px 9px 50%; background: linear-gradient(270deg, var(--paper), var(--paper-in) 80%, var(--gutter)); backface-visibility: visible; }
+
+/* The closed book on its way from the shelf: a cover and a spine */
+.shelf-home.shelf-home .sh-flyer { position: absolute; transform-style: preserve-3d; pointer-events: none; }
+.shelf-home.shelf-home .sh-flyer > .sh-cover { inset: 0; border-radius: 4px 8px 8px 4px; }
+.shelf-home.shelf-home .sh-side { position: absolute; top: 0; left: 0; width: var(--deep); height: 100%; transform-origin: left; transform: rotateY(-90deg) translateX(-100%); backface-visibility: hidden; }
+.shelf-home.shelf-home .sh-side > button.sh-book { margin: 0; transform-origin: 0 0; animation: none; transition: none; }
+.shelf-home.shelf-home .sh-gone { visibility: hidden; }
+
+/* Topic pages */
+.shelf-home.shelf-home .sh-topichero > .sh-wide { grid-template-columns: 290px minmax(0, 1fr); gap: 52px; padding-block: 40px; }
+.shelf-home.shelf-home .sh-bookcover {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 350px; padding: 44px 26px 34px 46px;
+  border-radius: 5px 10px 10px 5px; color: #fdf6e8;
+  background: linear-gradient(90deg, #0005, #ffffff1f 5%, #0004 8%, #0000 12%), linear-gradient(150deg, #ffffff1a, #0000 45%, #0003), var(--cloth);
+  box-shadow: 5px 5px 0 #f3ede1, 6px 6px 0 #cfc3ae, 10px 10px 0 -3px #e6dac5, 18px 26px 44px #0005;
+  transform: perspective(1200px) rotateY(9deg); transform-origin: left; animation: sh-set .8s cubic-bezier(.2, 1, .3, 1);
+}
+.shelf-home.shelf-home .sh-bookcover::before {
+  content: ""; position: absolute; inset: 18px 14px 18px 34px; border: 1px solid #e9cf94; border-radius: 3px; opacity: .75; pointer-events: none;
+}
+.shelf-home.shelf-home .sh-bookcover h1 { color: inherit; font-size: 36px; line-height: 1.12; overflow-wrap: break-word; }
+.shelf-home.shelf-home .sh-bookcover span { color: #f1dfb4; font-size: 14px; font-weight: 500; }
+@keyframes sh-set { from { transform: perspective(1200px) rotateY(-24deg) translateY(16px); opacity: 0; } }
+.shelf-home.shelf-home p.sh-lead { margin: 10px 0 24px; max-width: 34em; font-family: var(--font-text); font-size: clamp(19px, 2vw, 23px); line-height: 1.5; }
+.shelf-home.shelf-home .sh-body { padding-block: 10px 44px; }
+.shelf-home.shelf-home .sh-body > section { padding-top: 32px; }
+.shelf-home.shelf-home.sh-topic h2 { font-size: 27px; margin-bottom: 16px; }
+.shelf-home.shelf-home .sh-prose { font-family: var(--font-text); font-size: 17px; line-height: 1.55; }
+.shelf-home.shelf-home .sh-prose > :is(p, ul, ol) { max-width: 65ch; margin-block: 0 6px; }
+.shelf-home.shelf-home .sh-card {
+  padding: 20px 22px; border: 1px solid var(--edge); border-radius: var(--radius-l); background: var(--background-modifier-form-field);
+}
+.shelf-home.shelf-home .sh-points { columns: 2; column-gap: 18px; }
+.shelf-home.shelf-home .sh-points .sh-card { break-inside: avoid; margin-bottom: 18px; }
+.shelf-home.shelf-home summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 32px; list-style: none; cursor: pointer; }
+.shelf-home.shelf-home summary::-webkit-details-marker { display: none; }
+.shelf-home.shelf-home summary::after {
+  content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--text-muted); border-width: 0 2px 2px 0;
+  transform: rotate(-45deg); transition: transform .2s, border-color .2s;
+}
+.shelf-home.shelf-home [open] > summary::after { transform: rotate(45deg); }
+.shelf-home.shelf-home summary:hover::after { border-color: var(--interactive-accent); }
+.shelf-home.shelf-home :is(.sh-card, .sh-kind) h3 { font-size: 20px; }
+.shelf-home.shelf-home .sh-point { padding-block: 11px; }
+.shelf-home.shelf-home .sh-point + .sh-point { border-top: 1px solid var(--edge); }
+.shelf-home.shelf-home .sh-point:last-child { padding-bottom: 0; }
+.shelf-home.shelf-home .sh-from { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.shelf-home.shelf-home a.sh-source {
+  padding-block: 3px; color: var(--text-muted); font: 500 13px/1.4 var(--font-interface); text-decoration: none; transition: color .2s;
+}
+.shelf-home.shelf-home a.sh-source:hover { color: var(--text-accent); text-decoration: underline; }
+.shelf-home.shelf-home .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+.shelf-home.shelf-home .sh-grid .sh-card { display: flex; flex-direction: column; }
+.shelf-home.shelf-home .sh-grid .sh-from { margin-top: auto; padding-top: 6px; }
+.shelf-home.shelf-home .sh-cardtitle p { margin: 0 0 6px; font: 600 20px/1.25 var(--serif); }
+.shelf-home.shelf-home .sh-verse .sh-cardtitle :is(p, a) { color: var(--text-accent); text-decoration: none; }
+.shelf-home.shelf-home button.sh-more { margin-top: 14px; }
+.shelf-home.shelf-home .sh-thoughts { margin-top: 34px; padding: 22px 24px; border: 1px dashed color-mix(in srgb, var(--interactive-accent) 55%, var(--edge)); border-radius: var(--radius-l); }
+.shelf-home.shelf-home .sh-body > .sh-thoughts { padding-top: 22px; }
+.shelf-home.shelf-home .sh-thoughts .sh-libhead { align-items: center; margin-bottom: 8px; }
+.shelf-home.shelf-home .sh-thoughts h2 { margin: 0; }
+.shelf-home.shelf-home .sh-thoughts p { margin-bottom: 0; }
+.shelf-home.shelf-home .sh-kinds { columns: 2; column-gap: 48px; }
+.shelf-home.shelf-home .sh-kind { break-inside: avoid; padding-bottom: 30px; }
+.shelf-home.shelf-home .sh-kind summary { padding-bottom: 8px; border-bottom: 2px solid var(--interactive-accent); }
+.shelf-home.shelf-home .sh-kind h3 { display: flex; align-items: center; gap: 10px; }
+.shelf-home.shelf-home .sh-tally { color: var(--text-muted); font: 500 14px var(--font-interface); letter-spacing: 0; }
+.shelf-home.shelf-home .sh-note { padding-block: 4px; border-bottom: 1px solid var(--edge); }
+.shelf-home.shelf-home .sh-note button.sh-item { border: 0; font-family: var(--font-text); font-size: 17px; line-height: 1.4; }
+.shelf-home.shelf-home .sh-note small { margin-top: 2px; font-family: var(--font-interface); }
+.shelf-home.shelf-home .sh-relatedshelf { border-top: 0; padding-top: 0; }
+
+/* Tablets: the tabs and the note buttons each take a full row */
+@container (max-width: 1000px) {
+  .shelf-home.shelf-home :is(.sh-nav, .sh-make) { flex: 1 1 100%; }
+  .shelf-home.shelf-home .sh-make > button { flex: 1; }
+  .shelf-home.shelf-home .sh-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf-home.shelf-home .sh-assistant > section { grid-column: 1 / -1; }
+  .shelf-home.shelf-home .sh-covers { gap: 20px; }
+  .shelf-home.shelf-home .sh-covers .sh-bookcover { padding-inline: 34px 14px; }
+  .shelf-home.shelf-home .sh-covers strong { font-size: 19px; }
+  .shelf-home.shelf-home .sh-covers .sh-bookcover span { font-size: 13px; }
+}
+
+/* Narrow panes and phones */
+@container (max-width: 760px) {
+  .shelf-home.shelf-home:not(.sh-topic) h2 { font-size: 23px; }
+  .shelf-home.shelf-home .sh-library { padding-block: 18px 44px; }
+  .shelf-home.shelf-home .sh-questions { grid-template-columns: minmax(0, 1fr); }
+  .shelf-home.shelf-home :is(.sh-hero > .sh-wide, .sh-today, .sh-cols) { grid-template-columns: minmax(0, 1fr); }
+  .shelf-home.shelf-home .sh-hero > .sh-wide { gap: 0; }
+  .shelf-home.shelf-home .sh-head { flex-wrap: wrap; gap: 10px; padding-block: 16px 8px; }
+  .shelf-home.shelf-home .sh-clock { width: 60px; height: 60px; }
+  .shelf-home.shelf-home .sh-name { flex: 1 1 calc(100% - 80px); }
+  .shelf-home.shelf-home .sh-name h1 { font-size: 29px; }
+  .shelf-home.shelf-home .sh-name p { font-size: 17px; }
+  .shelf-home.shelf-home .sh-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 20px; }
+  .shelf-home.shelf-home .sh-covers .sh-bookcover { min-height: 180px; margin: 0; padding: 26px 14px 22px 32px; }
+  .shelf-home.shelf-home .sh-head input.sh-search { flex: 1; padding-inline: 14px; text-overflow: ellipsis; }
+  .shelf-home.shelf-home :is(.sh-today, .sh-cols) { gap: 16px; padding-block: 18px 44px; }
+  .shelf-home.shelf-home .sh-panel { padding: 22px 20px; }
+  .shelf-home.shelf-home button.sh-part { position: relative; flex-direction: column; gap: 2px; min-height: 50px; padding: 6px 2px 5px; font-size: 13.5px; line-height: 1.2; }
+  .shelf-home.shelf-home .sh-particon svg { width: 19px; height: 19px; }
+  .shelf-home.shelf-home .sh-nav { order: 2; }
+  .shelf-home.shelf-home .sh-make { display: grid; grid-template-columns: 1fr 1fr; }
+  .shelf-home.shelf-home .sh-make > span { grid-column: 1 / -1; margin: 0; }
+  .shelf-home.shelf-home .sh-make > button { padding-inline: 4px; white-space: nowrap; font-size: clamp(12.5px, 3.6cqw, 14px); }
+  .shelf-home.shelf-home .sh-topichero > .sh-wide { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 24px 28px; }
+  .shelf-home.shelf-home .sh-bookcover { min-height: 170px; margin-right: 10px; padding: 34px 24px 30px 46px; transform: none; }
+  .shelf-home.shelf-home :is(.sh-points, .sh-kinds) { columns: 1; }
+  .shelf-home.shelf-home .sh-card { padding: 17px 18px; }
+  .shelf-home.shelf-home .sh-points .sh-card { margin-bottom: 12px; }
+  .shelf-home.shelf-home .sh-kind { padding-bottom: 20px; }
+  .shelf-home.shelf-home .sh-tabs { margin-inline: -16px; padding-inline: 16px 50px; }
+  .shelf-home.shelf-home .sh-pins { gap: 8px; padding-inline: 14px; }
+  .shelf-home.shelf-home .sh-pins button.sh-item { flex-basis: 136px; padding-inline: 12px; font-size: 15px; }
+  .shelf-home.shelf-home .sh-shelf { padding: 0 6px; border-inline-width: 7px; }
+}
+@media (max-width: 1000px) {
+  .shelf-home.shelf-home dialog.sh-dialog { padding-inline: 58px; }
+  .shelf-home.shelf-home .sh-half { padding: 28px 26px; }
+  .shelf-home.shelf-home .sh-half h3 { font-size: 34px; }
+  .shelf-home.shelf-home .sh-half p { font-size: 18px; }
+  .shelf-home.shelf-home .sh-half .sh-prose { font-size: 17px; }
+}
+/* Phones: one page at a time, with the ribbons along the top */
+@media (max-width: 700px) {
+  .shelf-home.shelf-home dialog.sh-dialog { padding: 40px 16px 0; }
+  .shelf-home.shelf-home .sh-open { grid-template-columns: minmax(0, 1fr); height: min(620px, 100dvh - 230px); }
+  .shelf-home.shelf-home .sh-half { grid-area: 1 / 1; padding: 24px 20px; border: 8px solid var(--cloth); border-radius: 8px; background: var(--paper); }
+  .shelf-home.shelf-home .sh-open:not(.sh-about) .sh-left, .shelf-home.shelf-home .sh-open.sh-about .sh-right { visibility: hidden; }
+  .shelf-home.shelf-home .sh-ribbons { inset: auto 10px 100%; flex-direction: row; gap: 5px; clip-path: inset(-10px -10px 0); }
+  .shelf-home.shelf-home button.sh-ribbon { display: flex; flex: 1 1 auto; width: auto; height: 44px; padding: 0 6px; border-radius: 8px 8px 0 0; writing-mode: horizontal-tb; font-size: 13px; }
+  .shelf-home.shelf-home .sh-open > .sh-cover { inset: 0; border-radius: 4px 8px 8px 4px; }
+  .shelf-home.shelf-home .sh-open > .sh-leaf { inset: 8px; }
+  .shelf-home.shelf-home :is(.sh-open, .sh-flyer) > .sh-cover { padding: 48px 34px 42px 54px; font-size: 36px; }
+}
+.is-mobile .shelf-home.shelf-home :is(.sh-part, .sh-tab) { min-height: 44px; }
+.is-phone .shelf-home.shelf-home :is(.sh-library, .sh-today, .sh-cols, .sh-assistant) { padding-bottom: 110px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-home.shelf-home :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+  .shelf-home.shelf-home :is(.sh-open > .sh-cover, .sh-flyer) { display: none; }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "shelf-home",
+  "name": "Vault Home",
+  "version": "1.0.0",
+  "minAppVersion": "1.11.4",
+  "description": "Open your vault to a home screen with today's note, an older note to reread, the topics you have neglected, and a bookshelf made from your tags or folders.",
+  "author": "Grant Floyd",
+  "authorUrl": "https://far.grantfloyd.com",
+  "isDesktopOnly": false
+}
