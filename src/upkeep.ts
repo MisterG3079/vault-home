@@ -12,17 +12,20 @@
 // ### 2026-01-31
 // - Tagged 3 notes.
 
-import { MarkdownRenderer, moment, Notice } from 'obsidian';
+import { MarkdownRenderer, Notice } from 'obsidian';
+import type { HomeView } from './home';
 import { parts, plain } from './library';
+import { moment } from './moment';
+import type { Ask, Change } from './types';
 
 const PICK = 'Pick a note';
 const SHOW_DONE = 3; // days
 const NOTHING = /^(no|leave|keep both|skip)\b/i; // answers that change nothing
 
 /** Any other line under a question is shown as a detail. No options means Yes or No. */
-function parseAsks(lines) {
-  const asks = [];
-  let ask = null;
+function parseAsks(lines: string[]): Ask[] {
+  const asks: Ask[] = [];
+  let ask: Ask | null = null;
   for (const line of lines) {
     const head = line.match(/^- \[(.)\] (.+)/);
     if (head) {
@@ -51,8 +54,8 @@ function parseAsks(lines) {
 }
 
 /** What the tasks changed, newest first, as the log lists it. */
-function parseChanges(lines) {
-  const changes = [];
+function parseChanges(lines: string[]): Change[] {
+  const changes: Change[] = [];
   let day = '';
   for (const line of lines) {
     const date = line.match(/^### (\d{4}-\d\d-\d\d)/);
@@ -62,16 +65,16 @@ function parseChanges(lines) {
   return changes;
 }
 
-export function readLog(text) {
+export function readLog(text: string): { asks: Ask[]; changes: Change[] } {
   const page = parts(text);
   return { asks: parseAsks(page.get('Questions for you') || []), changes: parseChanges(page.get('History') || []) };
 }
 
-const isOpen = (ask) => !ask.answer && !ask.done;
-const isShown = (ask) => !ask.done || moment().diff(moment(ask.done.day, 'YYYY-MM-DD'), 'days') < SHOW_DONE;
+const isOpen = (ask: Ask) => !ask.answer && !ask.done;
+const isShown = (ask: Ask) => !ask.done || moment().diff(moment(ask.done.day, 'YYYY-MM-DD'), 'days') < SHOW_DONE;
 
 /** The same question with a new answer, or with none. */
-function answered(ask, answer) {
+function answered(ask: Ask, answer: string) {
   const [head, ...rest] = ask.lines.filter((l) => !/^\s+- Answer:/.test(l));
   const indent = (rest[0] || '    ').match(/^\s+/)[0];
   return [
@@ -82,14 +85,21 @@ function answered(ask, answer) {
 
 /** The questions on the Study tab, with a button for each answer. */
 export class Questions {
+  view: HomeView;
+  el: HTMLElement;
+  pick: (done: (link: string) => void) => void;
+  changed: () => void;
+  asks: Ask[];
+  shown: number;
+
   /** `pick` asks you for a note and hands back a link to it. `changed` runs after every redraw. */
-  constructor(view, el, { pick, changed }) {
+  constructor(view: HomeView, el: HTMLElement, { pick, changed }: Pick<Questions, 'pick' | 'changed'>) {
     Object.assign(this, { view, el, pick, changed, asks: [], shown: 0 });
   }
 
   get waiting() { return this.asks.filter(isOpen).length; }
 
-  draw(asks) {
+  draw(asks: Ask[]) {
     this.asks = asks;
     this.el.empty();
     const shown = asks.filter(isShown).sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)));
@@ -98,11 +108,11 @@ export class Questions {
     this.changed();
   }
 
-  render(parent, markdown, cls) {
+  render(parent: HTMLElement, markdown: string, cls: string) {
     void MarkdownRenderer.render(this.view.app, markdown, parent.createDiv(cls), this.view.lib.log.path, this.view);
   }
 
-  drawAsk(ask) {
+  drawAsk(ask: Ask) {
     const { view } = this;
     const card = this.el.createDiv('sh-askcard');
     this.render(card, ask.text, 'sh-asktitle');
@@ -129,7 +139,7 @@ export class Questions {
   }
 
   /** Changes only the lines of this one question, and only if they are still as they were read. */
-  async save(ask, answer) {
+  async save(ask: Ask, answer: string) {
     const { app, lib } = this.view;
     const next = answered(ask, answer);
     let found = false;
@@ -142,7 +152,7 @@ export class Questions {
       });
     } catch (e) {
       console.error('Vault Home', e);
-      new Notice(`Your answer could not be saved: ${e.message}`);
+      new Notice(`Your answer could not be saved: ${(e as Error).message}`);
       return;
     }
     if (!found) {

@@ -1,12 +1,15 @@
 // Quick thoughts, kept in a plain note.
 
-import { moment, Notice, TFile } from 'obsidian';
+import { Notice, TFile } from 'obsidian';
+import type { App } from 'obsidian';
 import { notePath, plural } from './library';
+import { moment } from './moment';
+import type { Prefs } from './types';
 
-const pathOf = (settings) => notePath(settings.thoughtsNote) || 'Quick thoughts.md';
+const pathOf = (settings: Prefs) => notePath(settings.thoughtsNote) || 'Quick thoughts.md';
 
 /** Changes a note, or starts it with the given opening lines. Says so if that fails. */
-async function change(app, path, opening, edit) {
+async function change(app: App, path: string, opening: string, edit: (text: string) => string) {
   try {
     const file = app.vault.getAbstractFileByPath(path);
     if (file instanceof TFile) {
@@ -19,15 +22,15 @@ async function change(app, path, opening, edit) {
     return true;
   } catch (e) {
     console.error('Vault Home', e);
-    new Notice(`That could not be saved: ${e.message}`);
+    new Notice(`That could not be saved: ${(e as Error).message}`);
     return false;
   }
 }
 
-const atEnd = (text, line) => `${text.trim() ? `${text.trimEnd()}\n` : ''}${line}\n`;
+const atEnd = (text: string, line: string) => `${text.trim() ? `${text.trimEnd()}\n` : ''}${line}\n`;
 
 /** Adds the thought as an open task, so ticking it off is up to you. */
-export async function saveThought(app, settings, text) {
+export async function saveThought(app: App, settings: Prefs, text: string) {
   const lines = text.trim().split('\n').map((l) => l.trimEnd()).filter(Boolean);
   if (!lines.length) return false;
   const entry = [`- [ ] ${moment().format('YYYY-MM-DD HH:mm')}: ${lines[0]}`, ...lines.slice(1).map((l) => `    ${l}`)].join('\n');
@@ -38,7 +41,7 @@ export async function saveThought(app, settings, text) {
 }
 
 /** The thoughts note, and how many of its thoughts are not ticked off. */
-export async function openThoughts(app, settings) {
+export async function openThoughts(app: App, settings: Prefs): Promise<{ file: TFile | null; label: string }> {
   const file = app.vault.getAbstractFileByPath(pathOf(settings));
   if (!(file instanceof TFile)) return { file: null, label: '' };
   const count = ((await app.vault.cachedRead(file)).match(/^- \[ \] /gm) || []).length;

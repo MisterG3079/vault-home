@@ -2,7 +2,7 @@
 import { build } from 'esbuild';
 
 await build({
-  entryPoints: ['src/main.js'],
+  entryPoints: ['src/main.ts'],
   outfile: 'main.js',
   bundle: true,
   minify: true,

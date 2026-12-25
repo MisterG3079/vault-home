@@ -3,19 +3,26 @@
 // or a thought on a topic page. It goes online only when you ask the assistant a question, and then
 // only to Claude's API.
 
-import { debounce, moment, Plugin } from 'obsidian';
+import { debounce, Plugin } from 'obsidian';
+import type { Debouncer } from 'obsidian';
 import { Finder } from './ask';
 import { HomeView, VIEW } from './home';
 import { isTopicPage } from './library';
 import { ThoughtModal } from './modals';
+import { moment } from './moment';
 import { DEFAULTS, HomeSettings } from './settings';
 import { showTopicPages, TOPIC, TopicView } from './topic';
+import type { Prefs } from './types';
 
 const OPENED = 'shelf-home-opened';
 
 export default class VaultHome extends Plugin {
+  prefs: Prefs;
+  finder: Finder;
+  redraw: Debouncer<[], void>;
+
   async onload() {
-    this.prefs = { ...DEFAULTS, ...await this.loadData() };
+    this.prefs = { ...DEFAULTS, ...await this.loadData() as Partial<Prefs> };
     this.prefs.pins = [...this.prefs.pins];
     this.finder = new Finder(this.app);
     this.redraw = debounce(() => this.homes().forEach((view) => { void view.refresh(); }), 400, true);
@@ -55,20 +62,20 @@ export default class VaultHome extends Plugin {
   }
 
   homes() {
-    return this.app.workspace.getLeavesOfType(VIEW).map((leaf) => leaf.view).filter((view) => view instanceof HomeView);
+    return this.app.workspace.getLeavesOfType(VIEW).map((leaf) => leaf.view).filter((view): view is HomeView => view instanceof HomeView);
   }
 
   /** When each topic was last opened. Kept on this device only, so it never touches the vault. */
-  opened() {
-    return this.app.loadLocalStorage(OPENED) || {};
+  opened(): Record<string, string> {
+    return this.app.loadLocalStorage(OPENED) as Record<string, string> || {};
   }
 
-  noteOpened(id) {
+  noteOpened(id: string) {
     this.app.saveLocalStorage(OPENED, { ...this.opened(), [id]: moment().format('YYYY-MM-DD') });
   }
 
   /** Opens home with a question typed in, ready to change or send. */
-  async askAbout(name) {
+  async askAbout(name: string) {
     const view = await this.show();
     if (!(view instanceof HomeView)) return;
     if (!view.lib) await view.refresh();
@@ -94,7 +101,7 @@ export default class VaultHome extends Plugin {
     this.app.workspace.getLeavesOfType('empty').forEach((leaf) => { void leaf.setViewState({ type: VIEW }); });
   }
 
-  async movePins(path, old) {
+  async movePins(path: string, old: string) {
     const pins = this.prefs.pins.map((p) => (
       p === old ? path : p.startsWith(`${old}/`) ? path + p.slice(old.length) : p));
     if (pins.join('\n') === this.prefs.pins.join('\n')) return;

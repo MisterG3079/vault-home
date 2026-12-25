@@ -1,12 +1,13 @@
 // Books for the shelves.
 
 import { plural } from './library';
+import type { Book, Topic } from './types';
 
 const AROUND = 58; // the bands, the count and the space around the title
 const TALLEST = 220;
 
 /** One book. More notes make it thicker. */
-export function makeBook(parent, topic, i) {
+export function makeBook(parent: HTMLElement, topic: Topic, i: number) {
   const count = topic.notes.length;
   const len = topic.name.length;
   const el = parent.createEl('button', { cls: 'sh-book', attr: { 'aria-label': `${topic.name}, ${plural(count, 'note')}` } });
@@ -23,25 +24,25 @@ export function makeBook(parent, topic, i) {
 
 /** Makes books tall enough for their titles, and shrinks a title that still won't fit.
     Returns false when nothing could be measured yet. */
-export function fitBooks(books, again) {
+export function fitBooks(books: Book[], again: () => void) {
   if (!books.length) return false;
   if (getComputedStyle(books[0].el.querySelector('.sh-spine')).writingMode !== 'vertical-rl') {
     window.setTimeout(() => again(), 200); // the stylesheet has not loaded yet
     return false;
   }
-  const sizes = books.map(({ el }) => [el.offsetHeight, el.querySelector('.sh-spine').offsetHeight]);
+  const sizes = books.map(({ el }) => [el.offsetHeight, el.querySelector<HTMLElement>('.sh-spine').offsetHeight]);
   sizes.forEach(([height, title], i) => {
     const { el } = books[i];
     if (title + AROUND > height) el.setCssProps({ '--tall': `${Math.min(TALLEST, title + AROUND)}px` });
     if (title + AROUND > TALLEST) {
-      el.querySelector('.sh-spine').style.fontSize = `${Math.floor((150 * (TALLEST - AROUND)) / title) / 10}px`;
+      el.querySelector<HTMLElement>('.sh-spine').style.fontSize = `${Math.floor((150 * (TALLEST - AROUND)) / title) / 10}px`;
     }
   });
   return sizes.some(([, title]) => title > 0);
 }
 
 /** Shrinks a title until its longest word fits on one line, and again whenever its space changes. */
-export function fitTitle(el) {
+export function fitTitle(el: HTMLElement) {
   const fit = () => {
     if (!el.isConnected || !el.offsetWidth) return;
     el.style.removeProperty('font-size');

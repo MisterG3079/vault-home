@@ -1,11 +1,29 @@
 // Asking Claude about the vault: finding passages, the conversation, and the key.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { moment } from 'obsidian';
+import type { BetaMessageStream } from '@anthropic-ai/sdk/lib/BetaMessageStream';
+import type { Moment } from 'moment';
+import type { App } from 'obsidian';
+import type { Library } from './library';
+import { moment } from './moment';
+import type { Note, Prefs, Source } from './types';
+
+type Beta = Anthropic.Beta.Messages.BetaMessageParam;
+type Result = Anthropic.Beta.Messages.BetaSearchResultBlockParam;
+type TextBlock = Anthropic.Beta.Messages.BetaTextBlock;
+type ToolUse = Anthropic.Beta.Messages.BetaToolUseBlock;
+type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam;
+
+interface Part { heading: string; text: string }
+
+/** A piece of a note, with how often each word is in it. */
+interface Passage extends Part { path: string; about: string; date: Moment | null; counts: Map<string, number>; size: number }
+
+interface Search { from?: string; to?: string; limit?: number }
 
 // Dollars per million tokens: new input, cache writes, cache reads, output. `long` is how many times more
 // each costs once a request passes 100,000 tokens.
-export const MODELS = {
+export const MODELS: Record<string, { label: string; price: number[]; long?: number }> = {
   'claude-opus-5-6': { label: 'Opus 5.6 (most thorough)', price: [4, 5, 0.2, 20] },
   'claude-sonnet-5-6': { label: 'Sonnet 5.6 (balanced)', price: [2, 2.5, 0.1, 10] },
   'claude-haiku-5-5': { label: 'Haiku 5.5 (cheapest)', price: [0.1, 0.125, 0.01, 0.5], long: 5 },
@@ -15,7 +33,7 @@ const MAX_ROUNDS = 5;
 const CHUNK = 1500;
 
 /** The key lives in Obsidian's secret storage. The plugin's settings hold only the name it was saved under. */
-export const readKey = (app, settings) => (settings.keyName && app.secretStorage.getSecret(settings.keyName)) || '';
+export const readKey = (app: App, settings: Prefs): string => (settings.keyName && app.secretStorage.getSecret(settings.keyName)) || '';
 
 /* ---------------------------------------------------------------- Finding passages */
 
@@ -23,22 +41,22 @@ const SKIP = new Set(('a an and are as at be been but by can could did do does f
   + 'its me my of on or our she should so some tell that the their them then there they this to us was we were what when where which '
   + 'who why will with would you your about note notes say said').split(' '));
 
-const stem = (w) => {
+const stem = (w: string) => {
   if (w.length > 5 && w.endsWith('ies')) return `${w.slice(0, -3)}y`;
   if (w.length > 6 && w.endsWith('ing')) return w.slice(0, -3);
   if (w.length > 5 && w.endsWith('ed')) return w.slice(0, -2);
   if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
   return w;
 };
-const words = (s) => (s.toLowerCase().replace(/[’']s\b/g, '').match(/[\p{L}\p{N}]+/gu) || [])
+const words = (s: string) => (s.toLowerCase().replace(/[’']s\b/g, '').match(/[\p{L}\p{N}]+/gu) || [])
   .filter((w) => !SKIP.has(w)).map(stem);
 
 /** Splits a note at its headings, then at paragraphs when a part is long. */
-function split(text) {
+function split(text: string): Part[] {
   const body = text.replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/%%[\s\S]*?%%/g, '').replace(/```[\s\S]*?```/g, '');
-  const parts = [];
+  const parts: Part[] = [];
   let heading = '';
-  let lines = [];
+  let lines: string[] = [];
   const flush = () => {
     const whole = lines.join('\n').trim();
     lines = [];
@@ -67,14 +85,18 @@ function split(text) {
 }
 
 export class Finder {
-  constructor(app) {
+  app: App;
+  cache: Map<string, { key: string; list: Passage[] }>;
+  parts: Passage[];
+
+  constructor(app: App) {
     this.app = app;
     this.cache = new Map();
   }
 
   /** Reads the notes and any filled-in topic pages. Unchanged notes come from the cache. */
-  async index(lib) {
-    const pages = lib.topics.filter((t) => t.file && t.summary).map((t) => ({
+  async index(lib: Library) {
+    const pages = lib.topics.filter((t) => t.file && t.summary).map((t): Pick<Note, 'file' | 'title' | 'person' | 'date' | 'topics'> => ({
       file: t.file, title: `Topic page: ${t.name}`, person: '', date: null, topics: [t],
     }));
     this.parts = [];
@@ -89,8 +111,8 @@ export class Finder {
       if (!kept || kept.key !== key) {
         const label = words(`${about} ${note.topics.map((t) => t.name).join(' ')}`);
         const list = split(await this.app.vault.cachedRead(file)).map((p) => {
-          const counts = new Map();
-          const add = (ws, n) => ws.forEach((w) => counts.set(w, (counts.get(w) || 0) + n));
+          const counts = new Map<string, number>();
+          const add = (ws: string[], n: number) => ws.forEach((w) => counts.set(w, (counts.get(w) || 0) + n));
           const own = words(p.text);
           add(own, 1);
           add(words(p.heading), 3);
@@ -105,7 +127,7 @@ export class Finder {
   }
 
   /** The best matching passages (BM25), at most three from one note. */
-  find(query, { from, to, limit = 8 } = {}) {
+  find(query: string, { from, to, limit = 8 }: Search = {}): Passage[] {
     const start = moment(from || '', 'YYYY-MM-DD', true);
     const end = moment(to || '', 'YYYY-MM-DD', true);
     const dated = start.isValid() || end.isValid();
@@ -127,8 +149,8 @@ export class Finder {
     if (terms.length) ranked = ranked.filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
     else if (dated) ranked.sort((a, b) => b.p.date.valueOf() - a.p.date.valueOf());
     else return [];
-    const used = new Map();
-    const out = [];
+    const used = new Map<string, number>();
+    const out: Passage[] = [];
     for (const { p } of ranked) {
       const n = used.get(p.path) || 0;
       if (n >= 3) continue;
@@ -142,7 +164,7 @@ export class Finder {
 
 /* ---------------------------------------------------------------- The conversation */
 
-const TOOL = {
+const TOOL: Anthropic.Beta.Messages.BetaTool = {
   name: 'search_notes',
   description: 'Search the notes in this vault. Returns matching passages. It matches words, not meaning, so try other wordings, '
     + 'topic names, people or places when a search misses. Use the dates to find notes from a period.',
@@ -159,7 +181,7 @@ const TOOL = {
   eager_input_streaming: true,
 };
 
-const rules = (name, topics) => `You are ${name === 'Assistant' ? 'an assistant' : `${name}, an assistant`} built into someone's vault of notes in Obsidian. You help them find and \
+const rules = (name: string, topics: string[]) => `You are ${name === 'Assistant' ? 'an assistant' : `${name}, an assistant`} built into someone's vault of notes in Obsidian. You help them find and \
 use what they have written and collected. You are Claude, made by Anthropic; if asked, say so.
 
 Answer from the notes:
@@ -174,7 +196,7 @@ Use simple Markdown only: bold, bullets and short paragraphs. Don't use headings
 
 Topics in the vault: ${topics.join(', ') || 'none yet'}.`;
 
-const asResult = (p) => ({
+const asResult = (p: Passage): Result => ({
   type: 'search_result',
   source: p.heading ? `${p.path}#${p.heading}` : p.path,
   title: p.heading ? `${p.about} > ${p.heading}` : p.about,
@@ -183,7 +205,16 @@ const asResult = (p) => ({
 });
 
 export class Conversation {
-  constructor({ key, model, name, topics, finder }) {
+  client: Anthropic;
+  model: string;
+  system: string;
+  finder: Finder;
+  messages: Beta[];
+  cost: number;
+  stopped: boolean;
+  stream: BetaMessageStream;
+
+  constructor({ key, model, name, topics, finder }: { key: string; model: string; name: string; topics: string[]; finder: Finder }) {
     this.client = new Anthropic({
       apiKey: key,
       authToken: null,
@@ -203,7 +234,7 @@ export class Conversation {
   }
 
   /** Asks one question. Returns the answer's text blocks, which carry citations. */
-  async ask(question, { onText, onStatus }) {
+  async ask(question: string, { onText, onStatus }: { onText: (text: string) => void; onStatus: (text: string) => void }) {
     const before = this.messages.length;
     this.stopped = false;
     try {
@@ -221,11 +252,11 @@ export class Conversation {
         this.messages.push({ role: 'assistant', content: reply.content });
         if (reply.stop_reason !== 'tool_use') {
           if (reply.stop_reason === 'refusal') throw new Error('Claude declined to answer that one. Try asking it another way.');
-          const blocks = reply.content.filter((b) => b.type === 'text' && b.text);
+          const blocks = reply.content.filter((b): b is TextBlock => b.type === 'text' && Boolean(b.text));
           if (!blocks.length) throw new Error('No answer came back. Please ask again.');
           return { blocks, cut: reply.stop_reason === 'max_tokens' };
         }
-        this.messages.push({ role: 'user', content: reply.content.filter((b) => b.type === 'tool_use').map((b) => this.search(b)) });
+        this.messages.push({ role: 'user', content: reply.content.filter((b): b is ToolUse => b.type === 'tool_use').map((b) => this.search(b)) });
       }
     } catch (e) {
       this.messages.length = before; // so the next question starts from a complete conversation
@@ -233,7 +264,7 @@ export class Conversation {
     }
   }
 
-  async send(onText, last) {
+  async send(onText: (text: string) => void, last: boolean) {
     if (this.stopped) throw new Anthropic.APIUserAbortError();
     this.stream = this.client.beta.messages.stream({
       model: this.model,
@@ -262,8 +293,8 @@ export class Conversation {
     return reply;
   }
 
-  search(call) {
-    const { query, from, to } = call.input || {};
+  search(call: ToolUse): ToolResult {
+    const { query, from, to } = (call.input || {}) as Search & { query?: string };
     if (typeof query !== 'string') {
       return { type: 'tool_result', tool_use_id: call.id, is_error: true, content: 'query must be text.' };
     }
@@ -277,10 +308,10 @@ export class Conversation {
 }
 
 /** "the assistant", or the name you gave it. */
-export const called = (settings) => (settings.assistant === 'Assistant' ? 'the assistant' : settings.assistant);
+export const called = (settings: Prefs) => (settings.assistant === 'Assistant' ? 'the assistant' : settings.assistant);
 
 /** Turns an API error into a sentence that says what to do. */
-export function explain(e) {
+export function explain(e: Error): string {
   if (e instanceof Anthropic.APIUserAbortError) return 'Stopped.';
   if (e instanceof Anthropic.AuthenticationError) return 'Claude did not accept the key. Check it in the Vault Home settings.';
   if (e instanceof Anthropic.PermissionDeniedError) return 'This key is not allowed to use that model. Pick another model in the Vault Home settings.';
@@ -294,8 +325,8 @@ export function explain(e) {
 }
 
 /** The answer as Markdown with numbered links, plus the list of sources behind the numbers. */
-export function compose(blocks) {
-  const sources = [];
+export function compose(blocks: TextBlock[]) {
+  const sources: Source[] = [];
   const text = blocks.map((b) => {
     // Notes and answers are data, so nothing here may run code or load an image.
     const safe = b.text.replace(/`/g, '’').replace(/!\[/g, '[').replace(/</g, '&lt;');
@@ -311,7 +342,7 @@ export function compose(blocks) {
 }
 
 /** Obsidian leaves these characters out of heading links. */
-export function linkTo(source) {
+export function linkTo(source: string): string {
   const at = source.indexOf('.md#');
   if (at < 0) return source;
   return `${source.slice(0, at)}#${source.slice(at + 4).replace(/[#|^[\]]|%%/g, ' ').replace(/\s+/g, ' ').trim()}`;

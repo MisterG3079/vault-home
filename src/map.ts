@@ -2,11 +2,26 @@
 
 import { Platform } from 'obsidian';
 import { calm } from './library';
+import type { Topic } from './types';
+
+interface Spot { button: HTMLElement; line: SVGElement; pulse: SVGElement; i: number; x: number; y: number; w?: number; h?: number }
 
 const FRAME = Platform.isMobile ? 45 : 12; // the shortest time between drawings, in milliseconds
 
 export class TopicMap {
-  constructor(el, label, topics, onPick, covered) {
+  el: HTMLElement;
+  live: boolean;
+  covered: () => boolean;
+  last: number;
+  svg: SVGElement;
+  core: HTMLElement;
+  nodes: Spot[];
+  seen: IntersectionObserver;
+  sized: ResizeObserver;
+  frame: number;
+  size: number[];
+
+  constructor(el: HTMLElement, label: string, topics: Topic[], onPick: (topic: Topic) => void, covered: () => boolean) {
     const spots = [[0.27, 0.12], [0.82, 0.2], [0.12, 0.5], [0.68, 0.93], [0.24, 0.77], [0.88, 0.56]];
     this.el = el;
     this.live = true;
@@ -38,7 +53,7 @@ export class TopicMap {
     if (!this.frame) this.frame = window.requestAnimationFrame((t) => this.step(t));
   }
 
-  step(t) {
+  step(t: number) {
     this.frame = 0;
     if (t - this.last > FRAME) {
       this.last = t;
@@ -55,7 +70,7 @@ export class TopicMap {
     this.nodes.forEach((n) => { n.w = n.button.offsetWidth; n.h = n.button.offsetHeight; });
   }
 
-  draw(t) {
+  draw(t: number) {
     if (!this.size || !this.size[0]) return;
     const [w, h] = this.size;
     const cx = w / 2;

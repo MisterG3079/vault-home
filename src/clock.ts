@@ -1,7 +1,7 @@
 // The small analog clock beside the vault's name. Its colors come from the theme's accent.
 
 /** Draws the clock and returns the function that moves its hands to the time now. */
-export function drawClock(parent) {
+export function drawClock(parent: HTMLElement) {
   const svg = parent.createSvg('svg', { cls: 'sh-clock', attr: { viewBox: '-50 -50 100 100', 'aria-hidden': 'true' } });
   svg.createSvg('circle', { attr: { r: 47 } });
   [0, 90, 180, 270].forEach((at) => svg.createSvg('line', { cls: 'sh-mark', attr: { y1: -38, y2: -35, transform: `rotate(${at})` } }));

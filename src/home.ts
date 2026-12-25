@@ -1,8 +1,9 @@
 // The home screen.
 
 import {
-  ItemView, Keymap, MarkdownRenderer, moment, normalizePath, Notice, Platform, setIcon, TFolder,
+  ItemView, Keymap, MarkdownRenderer, normalizePath, Notice, Platform, setIcon, TFile, TFolder,
 } from 'obsidian';
+import type { TAbstractFile, WorkspaceLeaf } from 'obsidian';
 import {
   called, compose, Conversation, explain, linkTo, readKey,
 } from './ask';
@@ -14,9 +15,12 @@ import {
 } from './library';
 import { TopicMap } from './map';
 import { PickModal, ThoughtModal } from './modals';
+import { moment } from './moment';
 import { OpenBook } from './openbook';
 import { keepCurrent } from './redraw';
 import { openThoughts } from './thoughts';
+import type VaultHome from './main';
+import type { Book, Group, Note, Source, Topic } from './types';
 import { Questions } from './upkeep';
 
 export const VIEW = 'shelf-home';
@@ -30,7 +34,63 @@ const RESTED = 14; // days before a note can come back as "From your notes"
 const MOST = 300; // books on the shelf, so that a vault with thousands of tags stays quick
 
 export class HomeView extends ItemView {
-  constructor(leaf, plugin) {
+  plugin: VaultHome;
+  lib: Library;
+  day: string; // the day the page was drawn for
+  part: string;
+  closed: boolean;
+  turn: { topic: number; idea: number; note: number }; // how often "Show another" was pressed
+  pool: { key: string; ids: string[] };
+  thoughts: TFile | null;
+
+  // The page, from top to bottom
+  date: HTMLElement;
+  query: HTMLInputElement;
+  hits: HTMLElement;
+  parts: { title: string; tab: HTMLElement; el: HTMLElement }[];
+  badge: HTMLElement;
+  daily: HTMLElement;
+  again: HTMLElement;
+  mapBox: HTMLElement;
+  map: TopicMap | null;
+  todayKey: string;
+  revisit: HTMLElement;
+  asksEl: HTMLElement;
+  asks: Questions;
+  study: HTMLElement;
+  recent: HTMLElement;
+  changed: HTMLElement;
+  changes: HTMLElement;
+  changesKey: string;
+  waiting: HTMLElement;
+
+  // The bookshelf
+  shelf: string | null; // the one you picked
+  onShow: string;
+  shelfNote: HTMLElement;
+  tabs: HTMLElement;
+  pins: HTMLElement;
+  shelfEl: HTMLElement;
+  noBooks: HTMLElement;
+  shelves: Pick<Group, 'name' | 'topics'>[];
+  shelfKey: string;
+  books: Book[];
+  fitted: boolean;
+  watch: IntersectionObserver;
+  dialog: OpenBook;
+
+  // The assistant
+  panel: HTMLElement;
+  answers: HTMLElement;
+  fresh: HTMLElement;
+  turns: HTMLElement;
+  starters: HTMLElement;
+  ask: HTMLInputElement | null;
+  send: HTMLElement;
+  talk: Conversation | null;
+  busy: boolean;
+
+  constructor(leaf: WorkspaceLeaf, plugin: VaultHome) {
     super(leaf);
     this.plugin = plugin;
     this.navigation = true;
@@ -67,25 +127,25 @@ export class HomeView extends ItemView {
 
   /* Small builders */
 
-  section(parent, title) {
+  section(parent: HTMLElement, title: string) {
     const s = parent.createEl('section', { cls: 'sh-panel' });
     s.createEl('h2', { text: title });
     return s;
   }
 
-  button(parent, text, onClick, cls) {
+  button(parent: HTMLElement, text: string, onClick: (evt: MouseEvent) => unknown, cls?: string): HTMLButtonElement {
     const b = parent.createEl('button', { text, cls });
     b.addEventListener('click', onClick);
     return b;
   }
 
-  rowButton(parent, text, detail, onClick) {
+  rowButton(parent: HTMLElement, text: string, detail: string, onClick: (evt: MouseEvent) => unknown) {
     const b = this.button(parent, text, onClick, 'sh-item');
     if (detail) b.createEl('small', { text: detail });
     return b;
   }
 
-  openNote(file, evt) {
+  openNote(file: TFile, evt?: MouseEvent | KeyboardEvent) {
     this.dialog.close();
     const leaf = evt && Keymap.isModEvent(evt) ? this.app.workspace.getLeaf('tab') : this.leaf;
     return leaf.openFile(file);
@@ -132,7 +192,7 @@ export class HomeView extends ItemView {
       return { title, tab, el };
     });
     nav.addEventListener('keydown', (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      const step = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[e.key];
       if (!step) return;
       const shown = this.parts.filter((p) => p.title !== ASSISTANT || this.plugin.prefs.assistantTab);
       const at = shown.findIndex((p) => p.tab === activeDocument.activeElement);
@@ -190,9 +250,9 @@ export class HomeView extends ItemView {
   }
 
   /** Links in rendered Markdown open in a new tab, so home stays where it is. */
-  followLinks(el) {
+  followLinks(el: HTMLElement) {
     this.registerDomEvent(el, 'click', (e) => {
-      const link = e.target.closest('a.internal-link');
+      const link = (e.target as HTMLElement).closest<HTMLElement>('a.internal-link');
       if (!link) return;
       e.preventDefault();
       void this.app.workspace.openLinkText(link.dataset.href || link.getAttribute('href'), '', Keymap.isModEvent(e) || 'tab');
@@ -200,7 +260,7 @@ export class HomeView extends ItemView {
   }
 
   /** Shows one tab and hides the others. */
-  showPart(title) {
+  showPart(title: string) {
     this.part = title;
     this.parts.forEach((p) => {
       const on = p.title === title;
@@ -246,7 +306,7 @@ export class HomeView extends ItemView {
     const again = this.oldNote(file);
     // A note's own summary says more than its opening words.
     const own = file && lib.readNote(file);
-    const words = (n) => n && (n.summary || lib.excerpt(n.file));
+    const words = (n: Note | null) => n && (n.summary || lib.excerpt(n.file));
     const [now, then] = await Promise.all([words(own), words(again)]);
     if (this.closed || this.lib !== lib) return;
     const listed = lib.notes.find((n) => n.file === file);
@@ -282,7 +342,7 @@ export class HomeView extends ItemView {
   }
 
   /** A note to read again: another one each day, from those left alone for a while. */
-  oldNote(today) {
+  oldNote(today: TFile | null): Note | null {
     const line = moment().subtract(RESTED, 'days');
     const notes = this.lib.notes.filter((n) => n.file !== today && n.file.stat.size > 200 && n.date.isBefore(line));
     if (!notes.length) return null;
@@ -292,7 +352,7 @@ export class HomeView extends ItemView {
     return notes[(day * 7919) % notes.length];
   }
 
-  async openToday(evt) {
+  async openToday(evt?: MouseEvent) {
     this.dialog.close();
     await openDaily(this.app, evt && Keymap.isModEvent(evt) ? this.app.workspace.getLeaf('tab') : this.leaf);
   }
@@ -305,7 +365,7 @@ export class HomeView extends ItemView {
   /** The topics left alone the longest: not in a note, and not opened on this device. */
   neglected() {
     const opened = this.plugin.opened();
-    const last = (t) => Math.max(t.notes[0].date.valueOf(), opened[t.id] ? moment(opened[t.id]).valueOf() : 0);
+    const last = (t: Topic) => Math.max(t.notes[0].date.valueOf(), opened[t.id] ? moment(opened[t.id]).valueOf() : 0);
     return this.lib.topics.filter((t) => t.notes.length)
       .map((t) => ({ t, at: last(t) }))
       .sort((a, b) => a.at - b.at || a.t.notes.length - b.t.notes.length)
@@ -346,7 +406,7 @@ export class HomeView extends ItemView {
     this.asksEl.toggle(shown > 0);
   }
 
-  pickPlace(done) {
+  pickPlace(done: (link: string) => void) {
     const { log, notes, topics } = this.lib;
     const places = [...topics.filter((t) => t.file).map((t) => ({ file: t.file, label: `${t.name} (topic)` })),
       ...notes.map((n) => ({ file: n.file, label: n.title }))];
@@ -395,7 +455,7 @@ export class HomeView extends ItemView {
     // First what was opened last on this device, then the newest notes.
     const notes = new Map(this.lib.notes.map((n) => [n.file.path, n]));
     const opened = this.app.workspace.getLastOpenFiles().map((path) => notes.get(path)).filter(Boolean);
-    const dated = this.lib.notes.filter((n) => !n.date.isAfter(moment(), 'day')).sort((a, b) => b.date - a.date);
+    const dated = this.lib.notes.filter((n) => !n.date.isAfter(moment(), 'day')).sort((a, b) => +b.date - +a.date);
     [...new Set([...opened, ...dated])].slice(0, RECENT)
       .forEach((n) => this.rowButton(this.recent, n.title, this.lib.detail(n), (e) => this.openNote(n.file, e)));
   }
@@ -404,16 +464,17 @@ export class HomeView extends ItemView {
     this.pins.empty();
     for (const path of this.plugin.prefs.pins) {
       const item = this.app.vault.getAbstractFileByPath(path);
-      if (!item) continue;
-      const folder = item instanceof TFolder;
-      const detail = folder ? 'Folder' : (item.parent && !item.parent.isRoot() && item.parent.path) || 'Note';
-      this.rowButton(this.pins, folder ? item.name : item.basename, detail,
-        (e) => (folder ? this.pickFrom(item) : this.openNote(item, e)));
+      if (item instanceof TFolder) {
+        this.rowButton(this.pins, item.name, 'Folder', () => this.pickFrom(item));
+      } else if (item instanceof TFile) {
+        const detail = (item.parent && !item.parent.isRoot() && item.parent.path) || 'Note';
+        this.rowButton(this.pins, item.basename, detail, (e) => this.openNote(item, e));
+      }
     }
     this.button(this.pins, 'Edit pins', () => this.plugin.openSettings(), 'sh-link');
   }
 
-  pickFrom(folder) {
+  pickFrom(folder: TFolder) {
     const inside = this.app.vault.getFiles()
       .filter((f) => f.path.startsWith(`${folder.path}/`))
       .sort((a, b) => b.basename.localeCompare(a.basename, undefined, { numeric: true }));
@@ -495,13 +556,13 @@ export class HomeView extends ItemView {
     this.questions().forEach((q) => this.button(list, q, () => this.askNow(q)));
   }
 
-  nameAsk(hint) {
+  nameAsk(hint: string) {
     this.ask.setAttribute('placeholder', hint);
     this.ask.setAttribute('aria-label', hint);
   }
 
   /** Questions to start from, drawn from neglected topics and the study list. */
-  questions() {
+  questions(): string[] {
     const { ideas, topics } = this.lib;
     const [alone] = this.pool.ids.map((id) => topics.find((t) => t.id === id)).filter(Boolean);
     const biggest = [...topics].sort((a, b) => b.notes.length - a.notes.length)[0];
@@ -510,11 +571,11 @@ export class HomeView extends ItemView {
       alone && alone !== biggest && `What are the main points in my notes on ${alone.name}?`,
       ideas.length && `What do I already have on “${ideas[moment().dayOfYear() % ideas.length]}”?`,
       'What have I been writing about this month?',
-    ].filter(Boolean);
+    ].filter((q): q is string => Boolean(q));
   }
 
   drawAnswers() {
-    const date = (f) => String(((this.app.metadataCache.getFileCache(f) || {}).frontmatter || {}).date || '');
+    const date = (f: TFile) => String(((this.app.metadataCache.getFileCache(f) || {}).frontmatter || {}).date || '');
     const saved = this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(`${this.answersFolder()}/`))
       .sort((a, b) => date(b).localeCompare(date(a))).slice(0, 5);
     this.answers.empty();
@@ -528,7 +589,7 @@ export class HomeView extends ItemView {
   answersFolder() { return tidyPath(this.plugin.prefs.answersFolder) || 'Answers'; }
 
   /** Opens the assistant's tab with a question typed in, ready to change or send. */
-  suggest(question) {
+  suggest(question: string) {
     this.showPart(ASSISTANT);
     this.contentEl.scrollTo({ top: 0 });
     if (!this.ask) return;
@@ -544,7 +605,7 @@ export class HomeView extends ItemView {
     if (this.ask) this.ask.focus();
   }
 
-  askNow(question) {
+  askNow(question: string) {
     if (this.busy) return;
     if (!this.talk) {
       this.talk = new Conversation({
@@ -561,7 +622,7 @@ export class HomeView extends ItemView {
     void this.turnTalk(question);
   }
 
-  async turnTalk(question) {
+  async turnTalk(question: string) {
     const { talk } = this;
     const turn = this.turns.createDiv('sh-turn');
     window.setTimeout(() => turn.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), 0);
@@ -594,25 +655,25 @@ export class HomeView extends ItemView {
       if (this.talk !== talk) return;
       console.error('Vault Home', e);
       body.empty();
-      turn.createEl('p', { cls: 'sh-problem', text: explain(e) });
+      turn.createEl('p', { cls: 'sh-problem', text: explain(e as Error) });
     } finally {
       status.remove();
       if (this.talk === talk) this.setBusy(false);
     }
   }
 
-  setBusy(busy) {
+  setBusy(busy: boolean) {
     this.busy = busy;
     this.send.setText(busy ? 'Stop' : 'Ask');
   }
 
   /** An estimate, from Claude's prices when this version was made. */
-  price(dollars) {
+  price(dollars: number) {
     if (dollars < 0.01) return 'less than 1¢';
     return dollars < 1 ? `about ${Math.round(dollars * 100)}¢` : `about $${dollars.toFixed(2)}`;
   }
 
-  drawSources(turn, sources) {
+  drawSources(turn: HTMLElement, sources: Source[]) {
     if (!sources.length) return;
     const list = turn.createDiv('sh-sources');
     list.createEl('p', { cls: 'sh-soft', text: 'From your notes' });
@@ -621,7 +682,7 @@ export class HomeView extends ItemView {
   }
 
   /** Answers go in a folder of their own, so they never mix with your own notes. */
-  async saveAnswer(question, text, sources) {
+  async saveAnswer(question: string, text: string, sources: Source[]) {
     const folder = this.answersFolder();
     try {
       await this.folder(folder);
@@ -673,7 +734,7 @@ export class HomeView extends ItemView {
   }
 
   /** Says how to fill the shelf when there is nothing to put on it. */
-  drawEmptyShelf(empty) {
+  drawEmptyShelf(empty: boolean) {
     this.shelfEl.toggle(!empty);
     this.tabs.toggle(!empty);
     this.noBooks.empty();
@@ -688,7 +749,7 @@ export class HomeView extends ItemView {
     const row = this.noBooks.createDiv('sh-row');
     if (settings.shelf !== 'notes') {
       const other = settings.shelf === 'tags' ? 'folders' : 'tags';
-      this.button(row, `Use my ${other}`, () => { settings.shelf = other; this.plugin.save(); }, 'sh-go');
+      this.button(row, `Use my ${other}`, () => { settings.shelf = other; void this.plugin.save(); }, 'sh-go');
     }
     this.button(row, 'Open settings', () => this.plugin.openSettings());
   }
@@ -706,7 +767,7 @@ export class HomeView extends ItemView {
     else if (!this.fitted) this.fitSpines();
   }
 
-  fillShelf(shown) {
+  fillShelf(shown: string) {
     this.onShow = shown;
     this.tabs.findAll('.sh-tab').forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === shown)));
     this.shelfEl.empty();
@@ -726,7 +787,7 @@ export class HomeView extends ItemView {
     if (!this.closed) this.fitted = fitBooks(this.books, () => this.fitSpines());
   }
 
-  addBook(parent, topic) {
+  addBook(parent: HTMLElement, topic: Topic) {
     const book = { el: makeBook(parent, topic, this.books.length), topic };
     book.el.addEventListener('click', () => this.openBook(book.topic, book.el));
     this.books.push(book);
@@ -738,7 +799,7 @@ export class HomeView extends ItemView {
     this.shelfEl.addClass('sh-drop');
   }
 
-  markBooks(q) {
+  markBooks(q: string) {
     (this.books || []).forEach(({ el, topic }) => {
       const hit = Boolean(q) && topic.name.toLowerCase().includes(q);
       el.toggleClass('sh-hit', hit);
@@ -746,27 +807,27 @@ export class HomeView extends ItemView {
     });
   }
 
-  openBook(topic, from) {
+  openBook(topic: Topic, from?: HTMLElement) {
     if (this.closed) return;
     this.plugin.noteOpened(topic.id);
     void this.dialog.open(topic, from);
   }
 
-  write(el, markdown) {
+  write(el: HTMLElement, markdown: string) {
     return MarkdownRenderer.render(this.app, markdown, el, '', this);
   }
 
   /* New notes. An existing note is opened, never overwritten. */
 
-  async folder(path) {
+  async folder(path: string): Promise<TAbstractFile | null> {
     if (!this.app.vault.getAbstractFileByPath(path)) await this.app.vault.createFolder(path);
     return this.app.vault.getAbstractFileByPath(path);
   }
 
-  async newBlank(evt) {
+  async newBlank(evt: MouseEvent) {
     try {
       const folder = this.app.fileManager.getNewFileParent('').path;
-      const at = (name) => normalizePath(`${folder}/${name}.md`);
+      const at = (name: string) => normalizePath(`${folder}/${name}.md`);
       let path = at('Untitled');
       for (let n = 1; this.app.vault.getAbstractFileByPath(path); n += 1) path = at(`Untitled ${n}`);
       const file = await this.app.vault.create(path, '');
@@ -777,8 +838,8 @@ export class HomeView extends ItemView {
     }
   }
 
-  failed(e) {
+  failed(e: unknown) {
     console.error('Vault Home', e);
-    new Notice(`The note could not be made: ${e.message}`);
+    new Notice(`The note could not be made: ${(e as Error).message}`);
   }
 }

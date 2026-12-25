@@ -4,32 +4,64 @@
 import { Keymap } from 'obsidian';
 import { called } from './ask';
 import { fitTitle } from './books';
+import type { HomeView } from './home';
 import {
   calm, parts, plural, points, shortDate,
 } from './library';
+
+import type { PointGroup, Topic } from './types';
 
 const NARROW = '(max-width: 700px)'; // one page at a time; the stylesheet uses the same width
 const NOTES = 15;
 const SWING = 'cubic-bezier(.45, 0, .2, 1)';
 
+interface Tab {
+  name: string;
+  fill: ((el: HTMLElement) => void) | null;
+  el: HTMLElement;
+}
+
+/** Where a closed book stands: how far off, its size, how far it is turned, and how thick it is. */
+interface Pose {
+  x: number;
+  y: number;
+  s: number;
+  turn: number;
+  deep: number;
+}
+
 export class OpenBook {
+  view: HomeView;
+  dialog: HTMLDialogElement;
+  topic: Topic;
+  excerpt: string;
+  tabs: Tab[];
+  reading: boolean;
+  moving: object | null; // the motion under way
+  from: HTMLElement | null;
+  book: HTMLElement;
+  ribbons: HTMLElement;
+  left: HTMLElement;
+  right: HTMLElement;
+  cover: HTMLElement;
+
   /** `view` is the home screen that owns the shelf. */
-  constructor(view, root) {
+  constructor(view: HomeView, root: HTMLElement) {
     this.view = view;
     this.dialog = root.createEl('dialog', { cls: 'sh-dialog' });
-    let pressed = null; // so that dragging to select text never closes the book
-    this.dialog.addEventListener('pointerdown', (e) => { pressed = e.target; });
+    let pressed: HTMLElement | null = null; // so that dragging to select text never closes the book
+    this.dialog.addEventListener('pointerdown', (e) => { pressed = e.target as HTMLElement; });
     this.dialog.addEventListener('click', (e) => {
-      const inside = (el) => Boolean(el && el.closest && el.closest('.sh-half, .sh-ribbon'));
-      if (!inside(e.target) && !inside(pressed)) void this.putBack();
+      const inside = (el: HTMLElement | null) => Boolean(el && el.closest && el.closest('.sh-half, .sh-ribbon'));
+      if (!inside(e.target as HTMLElement) && !inside(pressed)) void this.putBack();
       pressed = null;
     });
     this.dialog.addEventListener('click', (e) => {
-      const link = e.target.closest('a.internal-link');
+      const link = (e.target as HTMLElement).closest<HTMLElement>('a.internal-link');
       if (!link) return;
       e.preventDefault();
       this.close();
-      this.view.app.workspace.openLinkText(link.dataset.href || link.getAttribute('href'), '', Keymap.isModEvent(e) || 'tab');
+      void this.view.app.workspace.openLinkText(link.dataset.href || link.getAttribute('href'), '', Keymap.isModEvent(e) || 'tab');
     });
     this.dialog.addEventListener('cancel', (e) => {
       e.preventDefault();
@@ -52,14 +84,14 @@ export class OpenBook {
   }
 
   /** Opens a topic. `from` is the book or cover that was pressed, if there was one. */
-  async open(topic, from) {
+  async open(topic: Topic, from?: HTMLElement) {
     if (this.dialog.open || this.reading) return;
     this.reading = true;
-    let page;
+    let page: Map<string, string[]>;
     try {
       const [latest] = topic.notes;
       this.excerpt = latest && !topic.summary ? await this.view.lib.excerpt(latest.file) : '';
-      page = topic.file ? parts(await this.view.app.vault.cachedRead(topic.file)) : new Map();
+      page = topic.file ? parts(await this.view.app.vault.cachedRead(topic.file)) : new Map<string, string[]>();
     } finally {
       this.reading = false;
     }
@@ -73,7 +105,7 @@ export class OpenBook {
 
   /* What the pages say */
 
-  draw(topic, page) {
+  draw(topic: Topic, page: Map<string, string[]>) {
     const { view } = this;
     this.topic = topic;
     this.dialog.empty();
@@ -107,12 +139,12 @@ export class OpenBook {
 
     const main = points(page.get('Main points') || []);
     const quotes = points(page.get('Key quotes') || []);
-    const tabs = [
+    const tabs = ([
       ['Summary', null],
       main.length && ['Main points', (el) => this.drawPoints(el, main)],
       quotes.length && ['Quotes', (el) => this.drawPoints(el, quotes)],
       topic.notes.length && ['Notes', (el) => this.drawNotes(el)],
-    ].filter(Boolean);
+    ] as ([string, Tab['fill']] | 0)[]).filter((t): t is [string, Tab['fill']] => Boolean(t));
     this.tabs = tabs.map(([name, fill]) => {
       const el = view.button(this.ribbons, name, () => this.turnTo(name), 'sh-ribbon');
       if (!fill) el.addClass('sh-ribbon-about');
@@ -124,12 +156,12 @@ export class OpenBook {
     if (window.matchMedia(NARROW).matches) this.show(this.tabs[0]);
   }
 
-  face(el) {
+  face(el: HTMLElement) {
     fitTitle(el.createSpan({ text: this.topic.name }));
     el.createEl('small', { text: this.topic.group });
   }
 
-  show(tab) {
+  show(tab: Tab) {
     this.tabs.forEach((t) => t.el.setAttribute('aria-pressed', String(t === tab)));
     this.book.toggleClass('sh-about', !tab.fill);
     if (!tab.fill) return;
@@ -139,27 +171,27 @@ export class OpenBook {
   }
 
   /** Turns to another tab with a quick turn of the page. */
-  turnTo(name) {
+  turnTo(name: string) {
     const tab = this.tabs.find((t) => t.name === name);
     if (tab.el.getAttribute('aria-pressed') === 'true') return;
     this.show(tab);
     if (calm()) return;
     const leaf = this.book.createDiv('sh-leaf');
-    this.run(leaf, [
+    void this.run(leaf, [
       { transform: 'rotateY(0)', opacity: 1 },
       { transform: 'rotateY(-88deg)', opacity: 1, offset: 0.8 },
       { transform: 'rotateY(-110deg)', opacity: 0 },
     ], 420, 'cubic-bezier(.4, 0, .5, 1)').then(() => leaf.remove());
   }
 
-  drawPoints(el, groups) {
+  drawPoints(el: HTMLElement, groups: PointGroup[]) {
     for (const g of groups) {
       if (g.title) el.createEl('h4', { text: g.title });
-      this.view.write(el.createDiv('sh-prose'), g.items.map((i) => `- ${i.text}`).join('\n'));
+      void this.view.write(el.createDiv('sh-prose'), g.items.map((i) => `- ${i.text}`).join('\n'));
     }
   }
 
-  drawNotes(el) {
+  drawNotes(el: HTMLElement) {
     const { notes } = this.topic;
     notes.slice(0, NOTES).forEach((n) => this.view.rowButton(el, n.title,
       [n.person, shortDate(n.date)].filter(Boolean).join(' · '), (e) => this.view.openNote(n.file, e)));
@@ -168,12 +200,12 @@ export class OpenBook {
 
   /* Motion */
 
-  run(el, frames, duration, easing, more) {
+  run(el: HTMLElement, frames: Keyframe[], duration: number, easing?: string, more?: KeyframeAnimationOptions): Promise<unknown> {
     return el.animate(frames, { duration, easing, fill: 'both', ...more }).finished.catch(() => {});
   }
 
   /** A solid book with a spine and a cover, standing where the closed book will be. */
-  makeFlyer() {
+  makeFlyer(): { flyer: HTMLElement; start: Pose; fade?: boolean } {
     this.book.getAnimations().forEach((a) => a.cancel()); // measure where the open book sits
     const box = this.book.getBoundingClientRect();
     const one = window.matchMedia(NARROW).matches;
@@ -192,7 +224,7 @@ export class OpenBook {
     if (spine) {
       const side = flyer.createDiv('sh-side');
       side.setCssProps({ '--deep': `${deep}px` });
-      const copy = side.appendChild(from.cloneNode(true));
+      const copy = side.appendChild(from.cloneNode(true) as HTMLElement);
       copy.className = 'sh-book';
       copy.tabIndex = -1;
       copy.style.transform = `scale(${1 / s})`;
@@ -206,13 +238,13 @@ export class OpenBook {
   }
 
   /** Where the flyer is, as a transform. The same steps each time, so they blend. */
-  pose({ x, y, s, turn, deep }) {
+  pose({ x, y, s, turn, deep }: Pose) {
     return `perspective(2200px) translate(${x}px, ${y}px) scale3d(${s}, ${s}, ${s}) translateZ(${-deep / 2}px) rotateY(${turn}deg) translateZ(${deep / 2}px)`;
   }
 
-  path(start, fade) {
+  path(start: Pose, fade?: boolean): Keyframe[] {
     const out = { ...start, y: start.y - 14, s: start.s * (fade ? 1.1 : 1.28) };
-    const frames = [
+    const frames: Keyframe[] = [
       { transform: this.pose(start), easing: 'cubic-bezier(.3, 0, .3, 1)' },
       { transform: this.pose(out), offset: 0.3, easing: 'cubic-bezier(.5, 0, .15, 1)' },
       { transform: this.pose({ x: 0, y: 0, s: 1, turn: 0, deep: start.deep }) },
@@ -222,9 +254,9 @@ export class OpenBook {
     return frames;
   }
 
-  swing(duration, direction) {
+  swing(duration: number, direction: PlaybackDirection) {
     const one = window.matchMedia(NARROW).matches;
-    const go = (el, frames) => this.run(el, frames, duration, SWING, { direction });
+    const go = (el: HTMLElement, frames: Keyframe[]) => this.run(el, frames, duration, SWING, { direction });
     const all = [
       go(this.cover, one
         ? [{ transform: 'rotateY(0)', opacity: 1 }, { transform: 'rotateY(-85deg)', opacity: 1, offset: 0.85 }, { transform: 'rotateY(-100deg)', opacity: 0 }]
@@ -249,7 +281,7 @@ export class OpenBook {
     const { flyer, start, fade } = this.makeFlyer();
     this.book.addClass('sh-hidden');
     if (this.from) this.from.addClass('sh-gone');
-    this.run(this.dialog, [{ opacity: 0 }, { opacity: 1 }], 500, 'ease', { pseudoElement: '::backdrop' });
+    void this.run(this.dialog, [{ opacity: 0 }, { opacity: 1 }], 500, 'ease', { pseudoElement: '::backdrop' });
     await this.run(flyer, this.path(start, fade), 850);
     if (this.moving !== step) return;
     const opened = this.swing(850, 'normal');
@@ -282,7 +314,7 @@ export class OpenBook {
     if (this.moving !== step) return;
     const { flyer, start, fade } = this.makeFlyer();
     this.book.addClass('sh-hidden');
-    this.run(this.dialog, [{ opacity: 1 }, { opacity: 0 }], 420, 'ease', { pseudoElement: '::backdrop' });
+    void this.run(this.dialog, [{ opacity: 1 }, { opacity: 0 }], 420, 'ease', { pseudoElement: '::backdrop' });
     await this.run(flyer, this.path(start, fade), 480, 'linear', { direction: 'reverse' });
     if (this.moving === step) this.close();
   }

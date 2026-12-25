@@ -2,8 +2,9 @@
 // until things settle and until the page can be seen.
 
 import { debounce } from 'obsidian';
+import type { ItemView } from 'obsidian';
 
-export function keepCurrent(view, draw) {
+export function keepCurrent(view: ItemView, draw: () => unknown) {
   let stale = false;
   const go = () => {
     if (!stale || !view.contentEl.offsetParent) return; // it is drawn when it shows again

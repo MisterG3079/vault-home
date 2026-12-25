@@ -3,11 +3,16 @@
 import {
   AbstractInputSuggest, FuzzySuggestModal, Modal, Setting, TFolder,
 } from 'obsidian';
+import type { App } from 'obsidian';
+import type VaultHome from './main';
 import { saveThought } from './thoughts';
 
 /** A box for a passing thought, for the command, the ribbon and obsidian://shelf-home links. */
 export class ThoughtModal extends Modal {
-  constructor(plugin, start) {
+  plugin: VaultHome;
+  start?: string;
+
+  constructor(plugin: VaultHome, start?: string) {
     super(plugin.app);
     this.plugin = plugin;
     this.start = start;
@@ -34,8 +39,12 @@ export class ThoughtModal extends Modal {
   }
 }
 
-export class PickModal extends FuzzySuggestModal {
-  constructor(app, hint, items, label, done) {
+export class PickModal<T> extends FuzzySuggestModal<T> {
+  items: T[];
+  label: (item: T) => string;
+  done: (item: T, evt: MouseEvent | KeyboardEvent) => unknown;
+
+  constructor(app: App, hint: string, items: T[], label: (item: T) => string, done: (item: T, evt: MouseEvent | KeyboardEvent) => unknown) {
     super(app);
     this.items = items;
     this.label = label;
@@ -45,27 +54,30 @@ export class PickModal extends FuzzySuggestModal {
 
   getItems() { return this.items; }
 
-  getItemText(item) { return this.label(item); }
+  getItemText(item: T) { return this.label(item); }
 
-  onChooseItem(item, evt) { this.done(item, evt); }
+  onChooseItem(item: T, evt: MouseEvent | KeyboardEvent) { this.done(item, evt); }
 }
 
 /** Suggests folders while you type in a settings box. */
-export class FolderSuggest extends AbstractInputSuggest {
-  constructor(app, input, done) {
+export class FolderSuggest extends AbstractInputSuggest<TFolder> {
+  input: HTMLInputElement;
+  done: (path: string) => void;
+
+  constructor(app: App, input: HTMLInputElement, done: (path: string) => void) {
     super(app, input);
     this.input = input;
     this.done = done;
   }
 
-  getSuggestions(typed) {
+  getSuggestions(typed: string) {
     return this.app.vault.getAllLoadedFiles()
-      .filter((f) => f instanceof TFolder && !f.isRoot() && f.path.toLowerCase().includes(typed.toLowerCase()));
+      .filter((f): f is TFolder => f instanceof TFolder && !f.isRoot() && f.path.toLowerCase().includes(typed.toLowerCase()));
   }
 
-  renderSuggestion(folder, el) { el.setText(folder.path); }
+  renderSuggestion(folder: TFolder, el: HTMLElement) { el.setText(folder.path); }
 
-  selectSuggestion(folder) {
+  selectSuggestion(folder: TFolder) {
     this.input.value = folder.path;
     this.done(folder.path);
     this.close();

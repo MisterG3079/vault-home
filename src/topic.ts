@@ -4,6 +4,7 @@
 import {
   FileView, Keymap, MarkdownRenderer, WorkspaceLeaf,
 } from 'obsidian';
+import type { MarkdownView, TFile, ViewState } from 'obsidian';
 import { called } from './ask';
 import { fitBooks, fitTitle, makeBook } from './books';
 import { keepCurrent } from './redraw';
@@ -11,16 +12,25 @@ import {
   calm, isTopicPage, Library, parts, plural, points, shortDate, slug,
 } from './library';
 
+import type VaultHome from './main';
+import type { Book, Note, Point, PointGroup, Topic } from './types';
+
 export const TOPIC = 'shelf-home-topic';
 const THOUGHTS = 'My thoughts';
+/** A quote, or another point that starts with a name in bold. */
+interface Card extends Point { title: string }
+
+/** Where in a note a link or a search result points. */
+interface Inside { subpath?: string; match?: unknown; line?: number }
+
 const FIRST = { cards: 6, notes: 5 };
 
 /** Topic files open as designed pages, except when a link or a search points inside one. */
-export function showTopicPages(plugin) {
+export function showTopicPages(plugin: VaultHome) {
   // eslint-disable-next-line @typescript-eslint/unbound-method -- it is always called with the leaf as `this`
   const original = WorkspaceLeaf.prototype.setViewState;
-  const patched = function setViewState(next, inside, ...rest) {
-    const file = next && next.type === 'markdown' && next.state && next.state.file;
+  const patched = function setViewState(this: WorkspaceLeaf, next: ViewState, inside?: Inside, ...rest: []) {
+    const file = next && next.type === 'markdown' && next.state && next.state.file as string;
     if (plugin.prefs.topicPages && isTopicPage(plugin.prefs, file) && this.shelfHomePlain !== file
       && !(inside && (inside.subpath || inside.match || inside.line !== undefined))) {
       return original.call(this, { ...next, type: TOPIC, state: { file } }, inside, ...rest);
@@ -36,7 +46,12 @@ export function showTopicPages(plugin) {
 }
 
 export class TopicView extends FileView {
-  constructor(leaf, plugin) {
+  plugin: VaultHome;
+  key: string | null;
+  books: Book[];
+  fitted: boolean;
+
+  constructor(leaf: WorkspaceLeaf, plugin: VaultHome) {
     super(leaf);
     this.plugin = plugin;
     this.navigation = true;
@@ -57,14 +72,14 @@ export class TopicView extends FileView {
     return Promise.resolve();
   }
 
-  async onLoadFile(file) {
+  async onLoadFile(file: TFile) {
     await super.onLoadFile(file);
     this.key = null;
     this.contentEl.scrollTop = 0;
     await this.draw();
   }
 
-  async onUnloadFile(file) {
+  async onUnloadFile(file: TFile) {
     this.contentEl.empty();
     await super.onUnloadFile(file);
   }
@@ -78,9 +93,9 @@ export class TopicView extends FileView {
     const { file, leaf } = this;
     leaf.shelfHomePlain = file.path;
     await leaf.setViewState({ type: 'markdown', active: true, state: { file: file.path, mode: 'source', source: false } });
-    leaf.view.addAction('book-open', 'Back to the designed page', () => {
+    (leaf.view as FileView).addAction('book-open', 'Back to the designed page', () => {
       leaf.shelfHomePlain = null;
-      void leaf.setViewState({ type: TOPIC, active: true, state: { file: leaf.view.file.path } });
+      void leaf.setViewState({ type: TOPIC, active: true, state: { file: (leaf.view as FileView).file.path } });
     });
   }
 
@@ -91,7 +106,7 @@ export class TopicView extends FileView {
       await this.app.vault.process(file, (text) => `${text.trimEnd()}\n\n## ${THOUGHTS}\n- \n`);
     }
     await this.edit();
-    const { editor } = leaf.view;
+    const { editor } = leaf.view as MarkdownView;
     if (!editor) return;
     const lines = editor.getValue().split('\n');
     const start = lines.indexOf(`## ${THOUGHTS}`);
@@ -105,7 +120,7 @@ export class TopicView extends FileView {
     editor.focus();
   }
 
-  goTo(link, evt) {
+  goTo(link: string, evt: MouseEvent) {
     return this.app.workspace.openLinkText(link, this.file.path, Keymap.isModEvent(evt));
   }
 
@@ -125,7 +140,7 @@ export class TopicView extends FileView {
     this.key = key;
 
     const page = parts(text);
-    const take = (name) => {
+    const take = (name: string) => {
       const lines = page.get(name) || [];
       page.delete(name);
       return lines;
@@ -165,14 +180,14 @@ export class TopicView extends FileView {
   }
 
   /** Lines like "- **Name** words (source)". A line without a bold start keeps an empty title. */
-  cards(lines) {
+  cards(lines: string[]): Card[] {
     return points(lines).flatMap((g) => g.items).map((item) => {
       const m = item.text.match(/^\*\*(.+?)\*\*\s*([\s\S]*)/);
       return m ? { title: m[1], text: m[2], sources: item.sources } : { title: '', ...item };
     });
   }
 
-  write(el, markdown) {
+  write(el: HTMLElement, markdown: string) {
     void MarkdownRenderer.render(this.app, markdown, el, this.file.path, this).then(() => {
       el.findAll('a.internal-link').forEach((a) => a.addEventListener('click', (e) => {
         e.preventDefault();
@@ -181,7 +196,7 @@ export class TopicView extends FileView {
     });
   }
 
-  sources(el, list) {
+  sources(el: HTMLElement, list: Point['sources']) {
     if (!list.length) return;
     const p = el.createDiv('sh-from');
     list.forEach((s) => {
@@ -196,14 +211,14 @@ export class TopicView extends FileView {
     });
   }
 
-  button(parent, text, onClick, cls) {
+  button(parent: HTMLElement, text: string, onClick: (evt: MouseEvent) => unknown, cls?: string): HTMLButtonElement {
     const b = parent.createEl('button', { text, cls });
     b.addEventListener('click', onClick);
     return b;
   }
 
   /** A part you can fold. Narrow panes start with only the first one open. */
-  fold(parent, title, i, cls) {
+  fold(parent: HTMLElement, title: string, i: number, cls: string) {
     const el = parent.createEl('details', { cls });
     el.open = i === 0 || this.contentEl.clientWidth > 760;
     const head = el.createEl('summary');
@@ -211,7 +226,7 @@ export class TopicView extends FileView {
     return el;
   }
 
-  drawTop(root, topic, notes) {
+  drawTop(root: HTMLElement, topic: Topic, notes: Note[]) {
     const top = root.createDiv('sh-hero sh-topichero').createDiv('sh-wide');
     const cover = top.createDiv('sh-bookcover');
     cover.setCssProps({ '--cloth': topic.cloth });
@@ -232,7 +247,7 @@ export class TopicView extends FileView {
     this.button(row, 'Edit page', () => this.edit());
   }
 
-  drawPoints(body, title, groups) {
+  drawPoints(body: HTMLElement, title: string, groups: PointGroup[]) {
     const s = body.createEl('section');
     s.createEl('h2', { text: title });
     const cols = s.createDiv('sh-points');
@@ -246,7 +261,7 @@ export class TopicView extends FileView {
     });
   }
 
-  drawCards(body, title, cards, cls) {
+  drawCards(body: HTMLElement, title: string, cards: Card[], cls: string) {
     const s = body.createEl('section');
     s.createEl('h2', { text: title });
     const grid = s.createDiv(`sh-grid ${cls}`);
@@ -259,7 +274,7 @@ export class TopicView extends FileView {
   }
 
   /** Shows the first few, with a button for the rest. One extra never hides behind a button. */
-  some(parent, list, items, first, each) {
+  some<T>(parent: HTMLElement, list: HTMLElement, items: T[], first: number, each: (item: T) => void) {
     const count = items.length <= first + 1 ? items.length : first;
     items.slice(0, count).forEach(each);
     if (count === items.length) return;
@@ -268,12 +283,12 @@ export class TopicView extends FileView {
       items.slice(count).forEach(each);
       more.remove();
       const next = list.children[at];
-      const target = next && next.querySelector('a, button');
+      const target = next && next.querySelector<HTMLElement>('a, button');
       if (target) target.focus({ preventScroll: true });
     }, 'sh-more');
   }
 
-  drawThoughts(body, thoughts) {
+  drawThoughts(body: HTMLElement, thoughts: string) {
     const s = body.createEl('section', { cls: 'sh-thoughts' });
     const head = s.createDiv('sh-libhead');
     head.createEl('h2', { text: THOUGHTS });
@@ -284,11 +299,11 @@ export class TopicView extends FileView {
   }
 
   /** The notes on this topic, by the folder they are in. */
-  drawNotes(root, notes) {
+  drawNotes(root: HTMLElement, notes: Note[]) {
     if (!notes.length) return;
     const wide = root.createDiv('sh-library').createDiv('sh-wide');
     wide.createDiv('sh-libhead').createEl('h2', { text: 'From your notes' });
-    const kinds = new Map();
+    const kinds = new Map<string, Note[]>();
     for (const n of notes) {
       const { parent } = n.file;
       const title = parent && !parent.isRoot() ? parent.name : 'Other notes';
@@ -306,11 +321,11 @@ export class TopicView extends FileView {
     });
   }
 
-  openNote(file, evt) {
+  openNote(file: TFile, evt: MouseEvent) {
     return this.app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(file);
   }
 
-  drawRelated(root, lib, text) {
+  drawRelated(root: HTMLElement, lib: Library, text: string) {
     const topics = [...text.matchAll(/\[\[([^\]|#]+)/g)]
       .map((m) => lib.topics.find((t) => slug(t.name) === slug(m[1]))).filter(Boolean);
     this.books = [];
