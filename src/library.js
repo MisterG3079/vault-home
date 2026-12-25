@@ -1,6 +1,7 @@
 // Reads the vault: notes, topics, shelves and what the topic pages say.
 
 import { getAllTags, moment, normalizePath, TFile } from 'obsidian';
+import { readLog } from './upkeep';
 
 // Cloth colors for the books.
 const CLOTH = ['#3d5a73', '#6b4a63', '#8c3f37', '#8f621c', '#a34e31', '#4b4f73', '#4f6d58',
@@ -160,7 +161,7 @@ export class Library {
     const files = vault.getMarkdownFiles();
     const out = list(settings.leaveOut).map(tidyPath).filter(Boolean);
     const answers = tidyPath(settings.answersFolder);
-    const own = [notePath(settings.thoughtsNote), notePath(settings.ideasNote)];
+    const own = [notePath(settings.thoughtsNote), notePath(settings.ideasNote), notePath(settings.logNote)];
     const isNote = ({ path }) => !own.includes(path) && !within(path, answers) && !isTopicPage(settings, path)
       && !out.some((f) => path === f || path === `${f}.md` || within(path, f));
 
@@ -181,6 +182,8 @@ export class Library {
     this.ideas = ideas ? (await vault.cachedRead(ideas)).split('\n')
       .filter((l) => /^[-*+] (?!\[[^ ]\] )\S/.test(l) && !l.includes('~~'))
       .map((l) => plain(l.slice(2).replace(/^\[ \] /, ''))).filter(Boolean) : [];
+    this.log = this.file(notePath(settings.logNote));
+    Object.assign(this, this.log ? readLog(await vault.cachedRead(this.log)) : { asks: [], changes: [] });
     return this;
   }
 
@@ -195,6 +198,7 @@ export class Library {
       cache,
       title: text(fm.title) || file.basename,
       person: text(fm.author || fm.speaker),
+      summary: text(fm.summary),
       date: written && written.isValid() ? written : moment(file.stat.mtime),
       topics: [],
     };

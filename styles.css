@@ -91,8 +91,26 @@
 .shelf-home.shelf-home [aria-selected=true] .sh-particon { color: var(--interactive-accent); }
 .shelf-home.shelf-home .sh-make { display: flex; align-items: center; gap: 8px; }
 .shelf-home.shelf-home .sh-make > span { margin-right: 6px; }
+.shelf-home.shelf-home .sh-badge:not(:empty) {
+  min-width: 19px; padding: 3px 5px; border-radius: 99px; text-align: center;
+  background: var(--interactive-accent); color: var(--text-on-accent); font: 600 12px/1.1 var(--font-interface);
+}
 
 /* Today */
+.shelf-home.shelf-home .sh-asks, .shelf-home.shelf-home .sh-changed { grid-column: 1 / -1; }
+.shelf-home.shelf-home .sh-asklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.shelf-home.shelf-home .sh-askcard { display: flex; flex-direction: column; padding: 18px 20px; border: 1px solid var(--edge); border-radius: 10px; background: var(--background-primary); }
+.shelf-home.shelf-home .sh-askcard p { margin: 0; }
+.shelf-home.shelf-home .sh-asktitle { margin-bottom: 6px; font: 600 19px/1.3 var(--serif); }
+.shelf-home.shelf-home .sh-why { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 20px; }
+.shelf-home.shelf-home .sh-askcard .sh-prose { font-size: 16px; color: var(--text-muted); }
+.shelf-home.shelf-home .sh-askcard .sh-row { align-items: center; margin-top: auto; padding-top: 14px; }
+.shelf-home.shelf-home .sh-change { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 4px 12px; padding-block: 11px; border-bottom: 1px solid var(--edge); }
+.shelf-home.shelf-home .sh-change:first-child { padding-top: 0; }
+.shelf-home.shelf-home .sh-change .sh-soft { line-height: 25px; }
+.shelf-home.shelf-home .sh-change .sh-prose > p { max-width: none; margin: 0; font-size: 16px; line-height: 25px; }
+.shelf-home.shelf-home :is(.sh-change, .sh-askcard) a { color: var(--text-accent); text-decoration: none; }
+.shelf-home.shelf-home .sh-changed button { margin-top: 18px; }
 .shelf-home.shelf-home button.sh-waiting { text-align: left; }
 .shelf-home.shelf-home button.sh-waiting:empty { display: none; }
 .shelf-home.shelf-home .sh-panel {
@@ -416,6 +434,9 @@
   .shelf-home.shelf-home .sh-panel { padding: 22px 20px; }
   .shelf-home.shelf-home button.sh-part { position: relative; flex-direction: column; gap: 2px; min-height: 50px; padding: 6px 2px 5px; font-size: 13.5px; line-height: 1.2; }
   .shelf-home.shelf-home .sh-particon svg { width: 19px; height: 19px; }
+  .shelf-home.shelf-home .sh-part .sh-badge { position: absolute; top: 3px; left: calc(50% + 9px); min-width: 17px; padding: 2px 4px; font-size: 11px; }
+  .shelf-home.shelf-home .sh-change .sh-soft:empty { display: none; }
+  .shelf-home.shelf-home .sh-change { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .shelf-home.shelf-home .sh-nav { order: 2; }
   .shelf-home.shelf-home .sh-make { display: grid; grid-template-columns: 1fr 1fr; }
   .shelf-home.shelf-home .sh-make > span { grid-column: 1 / -1; margin: 0; }

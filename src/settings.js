@@ -13,10 +13,11 @@ export const DEFAULTS = {
   shelf: 'tags',
   topicsFolder: 'Topics',
   topicPages: true,
-  leaveOut: 'Templates',
+  leaveOut: 'Templates, Upkeep',
   hiddenTopics: '',
   ideasNote: 'Study ideas.md',
   thoughtsNote: 'Quick thoughts.md',
+  logNote: 'Upkeep/Log.md',
   assistantTab: true,
   assistant: 'Assistant',
   keyName: '',
@@ -85,6 +86,7 @@ export class HomeSettings extends PluginSettingTab {
     new Setting(el).setName('Notes it uses').setHeading();
     this.text('Study list', 'Home shows one item a day from the list in this note.', 'ideasNote', { empty: DEFAULTS.ideasNote });
     this.text('Quick thoughts', 'Thoughts are added to this note. It is made when you save the first one.', 'thoughtsNote', { empty: DEFAULTS.thoughtsNote });
+    this.text('Log', 'If Claude keeps your vault up to date with scheduled tasks, its questions and changes are read from this note.', 'logNote', { empty: DEFAULTS.logNote });
 
     new Setting(el).setName('Assistant').setHeading();
     this.toggle('Show the assistant', 'It answers questions from your notes, using Claude.', 'assistantTab', () => this.display());

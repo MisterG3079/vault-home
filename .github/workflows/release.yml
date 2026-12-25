@@ -25,6 +25,8 @@ jobs:
       - name: Check that the tag matches the manifest
         run: test "$(node -p "require('./manifest.json').version")" = "$GITHUB_REF_NAME"
       - name: Sign the files
+        # GitHub can't do this for a personal account's private repository.
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest@v4
         with:
           subject-path: |

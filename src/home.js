@@ -17,6 +17,7 @@ import { PickModal, ThoughtModal } from './modals';
 import { OpenBook } from './openbook';
 import { keepCurrent } from './redraw';
 import { openThoughts } from './thoughts';
+import { Questions } from './upkeep';
 
 export const VIEW = 'shelf-home';
 const ASSISTANT = 'Assistant'; // the tab's own name; its label follows the setting
@@ -24,6 +25,7 @@ const DAY = 'YYYY-MM-DD';
 const NEGLECTED = 12; // how many of the longest-neglected topics take turns on the home page
 const COVERS = 4; // how many of them show at once
 const RECENT = 6;
+const CHANGES = 5;
 const RESTED = 14; // days before a note can come back as "From your notes"
 const MOST = 300; // books on the shelf, so that a vault with thousands of tags stays quick
 
@@ -138,6 +140,7 @@ export class HomeView extends ItemView {
       this.showPart(next.title);
       next.tab.focus();
     });
+    this.badge = this.parts[1].tab.createSpan('sh-badge');
     const [today, study, library, assistant] = this.parts.map((p) => p.el);
 
     const day = today.createDiv('sh-wide sh-today');
@@ -147,8 +150,17 @@ export class HomeView extends ItemView {
 
     const cols = study.createDiv('sh-wide sh-cols sh-studycols');
     this.revisit = cols.createEl('section', { cls: 'sh-revisit' });
+    this.asksEl = this.section(cols, 'Questions for you');
+    this.asksEl.addClass('sh-asks');
+    this.asks = new Questions(this, this.asksEl.createDiv('sh-asklist'), {
+      pick: (done) => this.pickPlace(done), changed: () => this.placeAsks(),
+    });
     this.study = this.section(cols, 'Study next').createDiv();
     this.recent = this.section(cols, 'Recent notes').createDiv();
+    this.changed = this.section(cols, 'Recent AI changes');
+    this.changed.addClass('sh-changed');
+    this.changes = this.changed.createDiv();
+    [this.asksEl, this.changed].forEach((part) => this.followLinks(part));
     this.waiting = this.button(cols, '', (e) => { if (this.thoughts) void this.openNote(this.thoughts, e); }, 'sh-link sh-waiting');
 
     const lib = library.createDiv('sh-library').createDiv('sh-wide');
@@ -170,16 +182,21 @@ export class HomeView extends ItemView {
     const desk = assistant.createDiv('sh-wide sh-cols sh-assistant');
     this.panel = desk.createDiv('sh-panel sh-ask-panel');
     this.answers = this.section(desk, 'Saved answers').createDiv();
-    this.registerDomEvent(desk, 'click', (e) => {
+    this.followLinks(desk);
+
+    this.showPart('Today');
+
+    this.dialog = new OpenBook(this, root);
+  }
+
+  /** Links in rendered Markdown open in a new tab, so home stays where it is. */
+  followLinks(el) {
+    this.registerDomEvent(el, 'click', (e) => {
       const link = e.target.closest('a.internal-link');
       if (!link) return;
       e.preventDefault();
       void this.app.workspace.openLinkText(link.dataset.href || link.getAttribute('href'), '', Keymap.isModEvent(e) || 'tab');
     });
-
-    this.showPart('Today');
-
-    this.dialog = new OpenBook(this, root);
   }
 
   /** Shows one tab and hides the others. */
@@ -211,8 +228,10 @@ export class HomeView extends ItemView {
     await this.drawToday();
     if (this.closed || this.lib !== lib) return;
     this.drawRevisit();
+    this.asks.draw(lib.asks);
     this.drawIdea();
     this.drawRecent();
+    this.drawChanges();
     this.drawAssistant();
     this.drawAnswers();
     this.drawPins();
@@ -225,10 +244,13 @@ export class HomeView extends ItemView {
     const { lib } = this;
     const file = this.app.vault.getFileByPath(dailyPath(this.app));
     const again = this.oldNote(file);
-    const [now, then] = await Promise.all([file && lib.excerpt(file), again && lib.excerpt(again.file)]);
+    // A note's own summary says more than its opening words.
+    const own = file && lib.readNote(file);
+    const words = (n) => n && (n.summary || lib.excerpt(n.file));
+    const [now, then] = await Promise.all([words(own), words(again)]);
     if (this.closed || this.lib !== lib) return;
-    const own = file && lib.notes.find((n) => n.file === file);
-    const source = [own, again].find((n) => n && n.topics.length);
+    const listed = lib.notes.find((n) => n.file === file);
+    const source = [listed, again].find((n) => n && n.topics.length);
     const key = JSON.stringify([this.day, file && file.path, now, again && [again.file.path, again.title, again.person, again.date.format(DAY)], then,
       source && [source.file.path, source.topics.map((t) => t.id)]]);
     if (key === this.todayKey) return;
@@ -254,7 +276,7 @@ export class HomeView extends ItemView {
     this.map = null;
     this.mapBox.empty();
     if (source) {
-      this.map = new TopicMap(this.mapBox.createDiv('sh-map'), source === own ? 'Today' : 'Topics',
+      this.map = new TopicMap(this.mapBox.createDiv('sh-map'), source === listed ? 'Today' : 'Topics',
         source.topics.slice(0, 6), (t) => this.openBook(t), () => this.covered());
     }
   }
@@ -314,6 +336,41 @@ export class HomeView extends ItemView {
       fitTitle(cover.createEl('strong', { text: t.name }));
       cover.createSpan({ text: `Last note ${shortDate(t.notes[0].date)}` });
     }
+  }
+
+  /** Open questions stand above the other cards. With nothing to show, the card is gone. */
+  placeAsks() {
+    const { shown, waiting } = this.asks;
+    this.badge.setText(waiting ? String(waiting) : '');
+    this.badge.setAttribute('aria-label', waiting ? `${plural(waiting, 'question')} for you` : '');
+    this.asksEl.toggle(shown > 0);
+  }
+
+  pickPlace(done) {
+    const { log, notes, topics } = this.lib;
+    const places = [...topics.filter((t) => t.file).map((t) => ({ file: t.file, label: `${t.name} (topic)` })),
+      ...notes.map((n) => ({ file: n.file, label: n.title }))];
+    new PickModal(this.app, 'Where should it go?', places, (p) => p.label,
+      (p) => done(`[[${this.app.metadataCache.fileToLinktext(p.file, log.path)}]]`)).open();
+  }
+
+  /** The newest entries in the log's history. */
+  drawChanges() {
+    const { changes, log } = this.lib;
+    const recent = changes.slice(0, CHANGES);
+    this.changed.toggle(recent.length > 0);
+    const key = JSON.stringify([log && log.path, recent]);
+    if (key === this.changesKey) return;
+    this.changesKey = key;
+    this.changes.empty();
+    recent.forEach(({ day, text }, i) => {
+      const row = this.changes.createDiv('sh-change');
+      const date = moment(day, 'YYYY-MM-DD', true);
+      const again = i && recent[i - 1].day === day; // each date shows once
+      row.createDiv({ cls: 'sh-soft', text: date.isValid() && !again ? shortDate(date) : '' });
+      void MarkdownRenderer.render(this.app, text, row.createDiv('sh-prose'), log.path, this);
+    });
+    if (recent.length) this.button(this.changes, 'Open the log', (e) => this.openNote(log, e));
   }
 
   drawIdea() {

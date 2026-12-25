@@ -70,7 +70,7 @@ Not sure? Start with **Tags**, or **Folders** if you don't use tags. You can swi
 
 Two more settings keep the shelf tidy:
 
-- **Folders to leave out:** notes in these folders don't count. `Templates` is left out already.
+- **Folders to leave out:** notes in these folders don't count. `Templates` and `Upkeep` are left out already.
 - **Books to hide:** topics you don't want to see on the shelf.
 
 ## 3. Set up the rest (optional)
@@ -105,7 +105,7 @@ Do this once on each device. If you don't want an assistant, turn off **Show the
 
 ## Today
 
-- **Today's note** shows how your daily note begins. Press the button to open it, or to start it.
+- **Today's note** shows how your daily note begins, or its `summary` property if it has one. Press the button to open it, or to start it.
 - **From your notes** brings back a note at least two weeks old. You get a different one each day, or press **Show another**.
 - **The moving map** shows the topics of today's note. If it has none, it shows the topics of the older note.
 
@@ -114,6 +114,7 @@ Do this once on each device. If you don't want an assistant, turn off **Show the
 - **Topics to revisit** shows the topics you have left alone the longest.
 - **Study next** shows one idea from your study list.
 - **Recent notes** shows what you opened last on this device, then your newest notes.
+- **Questions for you** and **Recent AI changes** show up only if you use [scheduled tasks](#scheduled-tasks-with-claude).
 
 ## Library
 
@@ -195,10 +196,11 @@ Find these in **Settings → Vault Home**.
 | Make books from | Tags | Tags, folders, or topic notes. |
 | Topics folder | `Topics` | Where your topic notes are. Only for topic notes. |
 | Show topics as designed pages | On | Off shows the plain notes. Only for topic notes. |
-| Folders to leave out | `Templates` | Notes there don't count anywhere on home. |
+| Folders to leave out | `Templates, Upkeep` | Notes there don't count anywhere on home. |
 | Books to hide | Empty | Topics to keep off the shelf. |
 | Study list | `Study ideas.md` | The note behind **Study next**. |
 | Quick thoughts | `Quick thoughts.md` | Where quick thoughts are saved. |
+| Log | `Upkeep/Log.md` | Where scheduled tasks write their questions and changes. |
 | Show the assistant | On | Off removes the tab. |
 | Claude API key | None | The assistant's key, one per device. |
 | Model | Opus 5.6 | Which Claude answers. |
@@ -269,13 +271,20 @@ These are jobs that Claude does on its own, such as tagging new notes overnight 
 
 | Task | Suggested time | Where you see it in Vault Home |
 | --- | --- | --- |
-| [Nightly update](#nightly-update) | Every day, 2:00 AM | Library, topic pages, the map, Study next |
-| [Morning summary](#morning-summary) | Weekdays, 8:00 AM | The topics on the map. The summary itself is in the note's properties, not on the home screen. |
-| [Weekly check](#weekly-check) | Sundays, 3:00 AM | The Log, if you pin it |
-| [Weekly backup](#weekly-backup) | Sundays, 4:00 AM | Nowhere. It saves a zip file. |
+| [Nightly update](#nightly-update) | Every day, 2:00 AM | Library, topic pages, the map, Study next, Questions for you, Recent AI changes |
+| [Morning summary](#morning-summary) | Weekdays, 8:00 AM | The summary shows under **Today's note**, with its topics on the map |
+| [Weekly check](#weekly-check) | Sundays, 3:00 AM | Questions for you, Recent AI changes |
+| [Weekly backup](#weekly-backup) | Sundays, 4:00 AM | Recent AI changes. The backup itself is a zip file. |
 | [Import from another app](#import-from-another-app) | Saturdays, 6:00 PM | Your imported notes count like any other notes |
 
 Start with only the nightly update. Add others when you want them.
+
+![Questions for you and recent AI changes](images/tasks.png)
+
+- **Questions for you** shows what Claude needs you to decide. Press a button to answer, and the next run carries it out. Press **Change** if you picked the wrong one. The Study tab shows how many are waiting.
+- **Recent AI changes** shows the five newest things the tasks did. **Open the log** shows the rest.
+
+Both read a note called `Upkeep/Log.md`. If you don't use tasks, there is no such note and neither card shows.
 
 ## What you need
 
@@ -366,19 +375,26 @@ Go through each `- [ ]` line in the quick thoughts note:
 Keep the owner's exact words. When a thought is filed, change `[ ]` to `[x]` and add ` → [[Where it went]]` to the end of its line. Never remove a line.
 
 ## The Log
-It has two parts, in this order:
+It has two parts, in this order. Vault Home shows both on its Study tab, so keep this exact form:
 
     ## Questions for you
-    - [ ] Add the topic "Beekeeping"? Three notes are about it: [[Note A]], [[Note B]], [[Note C]].
-        - Answer: 
+    - [ ] Add the topic "Beekeeping"?
+        - Why: [[Note A]] and [[Note B]] are about it, but it has no page yet.
+        - Options: Yes | No
 
     ## History
     ### 2026-01-31
-    - Nightly run finished 02:14. Tagged 3 notes. Updated [[Compost]] and [[Soil]].
+    - Tagged 3 notes. Added points to [[Compost]] and [[Soil]].
+    - Run finished 02:14.
 
-- The owner writes after "Answer:". At the start of each run, carry out new answers, tick the box and add a `    - Done: what changed` line.
+- **Each option becomes a button.** Put ` | ` between them. `Pick a note` lets the owner choose any note or topic.
+- For a thought with no clear home, offer the likeliest places: `[[Compost]] | [[Soil]] | Pick a note | Leave it`.
+- For two notes that disagree, give each its own line starting with its link, and offer `Keep both | I will fix my note`. Never pick a side.
 - Ask only what the owner has to decide. Keep at most 5 questions open, and never ask one twice.
-- Put the newest day first in History. List every change, so the owner can undo it.
+- **At the start of each run, read the answers.** Vault Home ticks the box and adds `    - Answer: Yes (2026-01-31)`. The owner may also type an answer there. A ticked box with no answer means Yes. Carry out each answer, then add `    - Done 2026-02-01: what changed` under it. Answers such as No, Leave it and Keep both change nothing, so add `    - Done 2026-02-01: Left as it was.`
+- Never tick a box or write an answer for the owner.
+- A week after its Done line, move a question to `## Answered` at the end of the Log.
+- In History, put the newest day first, with one short `- ` line for each kind of change. List every change, so the owner can undo it. Put the finish time last.
 
 ## Safety
 - **Never delete anything** unless the owner asks for it: no notes, pages, lines, tags or backups.
@@ -393,9 +409,12 @@ It has two parts, in this order:
 
 It is also here as a file: [Vault Rules.md](extras/Vault%20Rules.md).
 
-### 2. Keep it off your bookshelf
+### 2. Check two settings
 
-In **Settings → Vault Home**, set **Folders to leave out** to `Templates, Upkeep`.
+In **Settings → Vault Home**:
+
+- **Folders to leave out** should include `Upkeep`, so these notes stay off your bookshelf. It does unless you changed it.
+- **Log** should say `Upkeep/Log.md`.
 
 ### 3. Get your vault ready
 
@@ -408,7 +427,7 @@ Get this vault ready for the scheduled tasks:
 1. Look through my notes and count them. Don't change anything yet.
 2. Suggest up to 20 topics that come up often, grouped into a few shelves. Show me the list and wait for my answer.
 3. When I agree, make a blank page for each topic I chose, in the topics folder, with a folder for each shelf. If a page is already there, leave it alone.
-4. Make the log note with its two headings, the backups folder, and the quick thoughts note and study list if they are missing.
+4. Make the log note with its two headings and no entries, the backups folder, and the quick thoughts note and study list if they are missing.
 5. Tag 10 of my notes as a test, following the rules. List them so I can check them.
 
 Never delete anything and never change the wording of my notes.
@@ -429,9 +448,9 @@ Claude asks you which topics you want before it makes any pages.
 
 These steps follow [Claude's guide to scheduled tasks](https://claude.com/docs/cowork/scheduled-tasks). If your screen looks different, check there.
 
-### 5. Pin the Log
+### 5. Answer the first questions
 
-In **Settings → Vault Home**, press **Add a pin** and pick `Upkeep/Log.md`. It now sits on top of your bookcase. When Claude has a question, type your reply after **Answer:** in the Log. The next run carries it out.
+Open the **Study** tab in Vault Home after the first run. If Claude has a question, press your answer. It happens in the next run.
 
 ## The prompts
 
@@ -453,7 +472,7 @@ Do the nightly update of this Obsidian vault. Read Upkeep/Rules.md first and fol
 7. File the quick thoughts.
 8. Put new topic ideas, thoughts with no clear home, and notes that disagree under "Questions for you".
 9. Check your work: every quote and name matches its note, every link opens a real note, and no note's wording changed.
-10. Add a line to the log's History with the time you finished and what you changed. If there was nothing to do, say so there.
+10. Add what you changed to the log's History, and the time you finished. If there was nothing to do, say so there.
 
 Never delete anything. Don't wait for me. If you need a decision, write the question in the log and go on.
 ```
@@ -477,7 +496,7 @@ Summarize this morning's note in this Obsidian vault. Read Upkeep/Rules.md first
 Never delete anything.
 ```
 
-Vault Home shows the opening words of your daily note, not this summary. To see it, open the note and look at its properties.
+The summary shows on the **Today** tab under **Today's note**, in place of the note's opening words. It is kept in the note's `summary` property, so you can change it there.
 
 ### Weekly check
 
@@ -597,7 +616,7 @@ It is **Folio and Rag**, a free paper-like theme by the same author.
 2. Search for **Folio and Rag**, then press **Install and use**.
 
 - **Fonts:** the pictures use [Newsreader](https://fonts.google.com/specimen/Newsreader) and [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans). Install both on your computer to get the same look. Without them, the theme uses fonts you already have.
-- **Colors:** install the **Style Settings** plugin to change the paper, accent color and fonts.
+- **Colors:** the pictures use the **Sage Olive** accent. The theme starts with **Terracotta**. To change it, install the **Style Settings** plugin and pick another accent under **Folio and Rag**. You can change the paper and fonts there too.
 - **More:** [the theme's website](https://far.grantfloyd.com) · [download it from GitHub](https://github.com/misterg3079/Folio-Rag-Obsidian-Theme)
 
 Vault Home works with any theme and picks up its fonts and colors.
@@ -616,13 +635,13 @@ date: 2026-12-25
 ---
 ```
 
-You can also add `title`, to show something other than the file name, and `author` or `speaker`, to show a name beside the note.
+You can also add `title`, to show something other than the file name, `author` or `speaker`, to show a name beside the note, and `summary`, to show your own summary on the Today tab.
 
 **New tabs still look the same.** Turn on **Show home in new tabs** in the settings.
 
 **Can I save a thought from outside Obsidian?** Yes. Open the link `obsidian://shelf-home?thought=Your%20words`. It fills in the box, and you press **Save**.
 
-**Does it change my notes?** The plugin does only when you press something: a new note, a quick thought, a saved answer, or a thought on a topic page. Scheduled tasks are separate. They change notes as [your Rules note](#1-add-the-rules-note) says.
+**Does it change my notes?** The plugin does only when you press something: a new note, a quick thought, a saved answer, an answer to one of Claude's questions, or a thought on a topic page. Scheduled tasks are separate. They change notes as [your Rules note](#1-add-the-rules-note) says.
 
 **Do I need sync or scheduled tasks?** No. The plugin works fully without them.
 

@@ -66,19 +66,26 @@ Go through each `- [ ]` line in the quick thoughts note:
 Keep the owner's exact words. When a thought is filed, change `[ ]` to `[x]` and add ` → [[Where it went]]` to the end of its line. Never remove a line.
 
 ## The Log
-It has two parts, in this order:
+It has two parts, in this order. Vault Home shows both on its Study tab, so keep this exact form:
 
     ## Questions for you
-    - [ ] Add the topic "Beekeeping"? Three notes are about it: [[Note A]], [[Note B]], [[Note C]].
-        - Answer: 
+    - [ ] Add the topic "Beekeeping"?
+        - Why: [[Note A]] and [[Note B]] are about it, but it has no page yet.
+        - Options: Yes | No
 
     ## History
     ### 2026-01-31
-    - Nightly run finished 02:14. Tagged 3 notes. Updated [[Compost]] and [[Soil]].
+    - Tagged 3 notes. Added points to [[Compost]] and [[Soil]].
+    - Run finished 02:14.
 
-- The owner writes after "Answer:". At the start of each run, carry out new answers, tick the box and add a `    - Done: what changed` line.
+- **Each option becomes a button.** Put ` | ` between them. `Pick a note` lets the owner choose any note or topic.
+- For a thought with no clear home, offer the likeliest places: `[[Compost]] | [[Soil]] | Pick a note | Leave it`.
+- For two notes that disagree, give each its own line starting with its link, and offer `Keep both | I will fix my note`. Never pick a side.
 - Ask only what the owner has to decide. Keep at most 5 questions open, and never ask one twice.
-- Put the newest day first in History. List every change, so the owner can undo it.
+- **At the start of each run, read the answers.** Vault Home ticks the box and adds `    - Answer: Yes (2026-01-31)`. The owner may also type an answer there. A ticked box with no answer means Yes. Carry out each answer, then add `    - Done 2026-02-01: what changed` under it. Answers such as No, Leave it and Keep both change nothing, so add `    - Done 2026-02-01: Left as it was.`
+- Never tick a box or write an answer for the owner.
+- A week after its Done line, move a question to `## Answered` at the end of the Log.
+- In History, put the newest day first, with one short `- ` line for each kind of change. List every change, so the owner can undo it. Put the finish time last.
 
 ## Safety
 - **Never delete anything** unless the owner asks for it: no notes, pages, lines, tags or backups.
